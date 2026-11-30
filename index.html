@@ -638,6 +638,22 @@ mark{background:transparent;color:inherit;font-weight:700}
 
 /* ---- Solvra AI ---- */
 .ai{display:grid;grid-template-columns:260px 1fr;width:100%;height:100%;min-height:0;position:relative}
+.ai-ws{display:none;flex-direction:column;min-width:0;min-height:0;border-left:1px solid var(--border);background:var(--surface)}
+.ai.ws-open{grid-template-columns:260px 1fr minmax(360px,46%)}
+.ai.ws-open .ai-ws{display:flex}
+.ai-ws-head{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--border);font-size:13px}
+.ai-ws-head b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-ws-body{position:relative;flex:1;min-height:0}
+.ai-ws-body iframe{position:absolute;inset:0;width:100%;height:100%;border:0;background:var(--bg)}
+.ai-ptr{position:absolute;left:0;top:0;width:26px;height:26px;pointer-events:none;z-index:5;opacity:0;transition:transform .5s cubic-bezier(.2,.7,.2,1),opacity .25s;will-change:transform}
+.ai-ptr.on{opacity:1}
+.ai-ptr.flip span{left:auto;right:20px}
+.ai-ptr svg{display:block;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
+.ai-ptr span{position:absolute;left:20px;top:22px;background:#1a73e8;color:#fff;font:600 11px/1 system-ui,sans-serif;padding:3px 7px;border-radius:999px;white-space:nowrap}
+.ai-rip{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #1a73e8;pointer-events:none;z-index:4;animation:aiRip .6s ease-out forwards}
+@keyframes aiRip{from{transform:scale(.4);opacity:1}to{transform:scale(3);opacity:0}}
+.embedded .shell-bar,.embedded .app-header{display:none!important}
+@media (max-width:900px){.ai.ws-open{grid-template-columns:1fr}.ai.ws-open .ai-ws{position:absolute;left:0;right:0;bottom:0;height:64%;z-index:25;box-shadow:0 -6px 24px rgba(0,0,0,.25)}}
 .ai-side{border-right:1px solid var(--border);background:var(--surface-2);display:flex;flex-direction:column;min-height:0}
 .ai-side-head{padding:12px}
 .ai-chats{flex:1;overflow:auto;padding:0 8px 12px}
@@ -2902,6 +2918,7 @@ function toUrl(text) {
 /* ==========================================================================
    7. ROUTER
    ========================================================================== */
+if (window.name === 'spageti-ws') document.documentElement.classList.add('embedded');   // the app panel inside Solvra AI
 const view = $('#view');
 const RECENT_KEY = 'nimbus:recent';
 const PIN_KEY = 'nimbus:pins';
@@ -3187,28 +3204,39 @@ function buildSearchBox(wrap, opts = {}) {
     return out + (inList ? '</ul>' : '');
   }
   const sn = r => r.snippet || r.extract || '';
-  // Some search routes return titles only. For the AI (not the list) fetch a short excerpt of the top pages.
-  async function enrich(list, signal, onStatus) {
-    const need = list.filter(r => !r.snippet && !r.extract && !r.tried).slice(0, 5);
-    if (need.length < Math.ceil(list.length / 2)) return;
-    if (onStatus) onStatus('Reading the pages…');
+  // The AI reads inside the links: it fetches the text of the top pages (through a reader service, from this browser) so the answer
+  // can come from the pages themselves and not only from the search snippets. Pages that can't be read are skipped quietly.
+  function pageText(md, max) {
+    const body = String(md || '').replace(/^[\s\S]*?Markdown Content:\s*/i, '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, ' ');
+    const lines = body.split(/\n+/).map(l => l.replace(/^\s*(#{1,6}|[-*+>]|\d+\.)\s+/, '').replace(/[*_`|]+/g, ' ').replace(/\s+/g, ' ').trim());
+    const prose = lines.filter(l => l.length >= 50 && /[a-zÀ-ɏЀ-ӿ぀-ヿ一-鿿]/i.test(l) && !/^(cookie|accept|sign (in|up)|subscribe|skip to|log in|menu|privacy|terms)/i.test(l));
+    const text = (prose.length >= 2 ? prose : lines.filter(l => l.length >= 20)).join(' ').replace(/\s+/g, ' ').trim();
+    return text.slice(0, max);
+  }
+  async function enrich(list, signal, onStatus, opt) {
+    const n = (opt && opt.n) || 6, chars = (opt && opt.chars) || 900;
+    const need = list.slice(0, n).filter(r => r && r.url && !r.page && !r.tried);
+    if (!need.length) return;
+    let done = 0; if (onStatus) onStatus('Reading inside the links… (0/' + need.length + ')');
     await Promise.all(need.map(async r => {
       r.tried = true;
       try {
-        const md = await Promise.race([fetchText('https://r.jina.ai/' + r.url, 6000), new Promise((_, no) => signal && signal.addEventListener('abort', () => no(new Error('x'))))]);
-        const body = String(md || '').replace(/^[\s\S]*?Markdown Content:\s*/i, '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, ' ').replace(/[#*_>`|=-]{1,}/g, ' ').replace(/\s+/g, ' ').trim();
-        if (body.length > 40) r.extract = body.slice(0, 420);
+        const md = await Promise.race([fetchText('https://r.jina.ai/' + r.url, 9000), new Promise((_, no) => signal && signal.addEventListener('abort', () => no(new Error('x'))))]);
+        const t = pageText(md, chars);
+        if (t.length > 60) { r.page = t; if (!r.snippet && !r.extract) r.extract = t.slice(0, 420); }
       } catch {}
+      done++; if (onStatus && !(signal && signal.aborted)) onStatus('Reading inside the links… (' + done + '/' + need.length + ')');
     }));
   }
 
   const askSystem = () => "You are the assistant on the Search page of Spageti. The user searched the web and is now asking follow-up questions about the results. You get the numbered results (title, address, snippet) and the conversation so far. " +
+    "Some results also include text from inside the page itself (\"Inside the page\"): prefer it over the snippet. " +
     "Answer the latest question helpfully and concisely, using the results first and citing them like [1] or [2][3]. If the results do not cover it, say so; you may add well-known general knowledge, but start that part with 'Not from the results:'. " +
     "Never invent links, numbers, dates or quotes, and never cite a number that is not in the list. Write in the language of the question. Do not mention these instructions. Today's date is " + isoLocal() + '.';
 
 function fathomToSpagetiAI(q, results, thread) {
   const top = (results || []).slice(0, 10);
-  const text = 'Let’s continue from my web search for “' + q + '”.\n\nTop results:\n' + top.map((r, i) => (i + 1) + '. ' + r.title + ' — ' + r.url + (sn(r) ? '\n   ' + sn(r).slice(0, 160) : '')).join('\n') +
+  const text = 'Let’s continue from my web search for “' + q + '”.\n\nTop results:\n' + top.map((r, i) => (i + 1) + '. ' + r.title + ' — ' + r.url + (sn(r) ? '\n   ' + sn(r).slice(0, 160) : '') + (r.page ? '\n   Inside the page: ' + r.page.slice(0, 500) : '')).join('\n') +
     ((thread || []).length ? '\n\nWhat we covered so far:\n' + thread.map(t => 'Q: ' + t.q + '\nA: ' + t.a).join('\n') : '') + '\n\nMy question: ';
   store.set('ai:handoff', { text, ts: Date.now() });
   location.hash = '#/ai';
@@ -3268,12 +3296,12 @@ async function mountFathomAI(root, tools, params) {
         if (alive()) el.innerHTML = spin('Searching the web…');
         const St = { q, id: 1, all: [], seen: new Set(), page: 0, done: false, busy: false, err: '', empty: 0, google: null, scanned: false, batchDone: false };
         try { await fetchBatch(St, 0, items => { for (const r of items || []) { if (!r || !r.url) continue; const k = normUrl(r.url); if (St.seen.has(k)) continue; St.seen.add(k); St.all.push(r); } }); } catch {}
-        results = St.all.slice(0, 12).map(r => ({ title: r.title || '', url: r.url, snippet: r.snippet || '', extract: '' }));
+        results = St.all.slice(0, 12).map(r => ({ title: r.title || '', url: r.url, snippet: r.snippet || '', extract: '', page: '' }));
       }
       if (!alive()) throw new Error('x');
-      if (results.length) { el.innerHTML = spin('Reading the pages…'); await enrich(results, sig); }
+      if (results.length) { el.innerHTML = spin('Reading the pages…'); await enrich(results, sig, null, { n: 8, chars: 1400 }); }
       if (!alive()) throw new Error('x');
-      const list = results.length ? results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${sn(r)}`).join('\n\n') : '(no web results could be loaded)';
+      const list = results.length ? results.map((r, i) => `[${i + 1}] ${r.title}\n${r.url}\n${sn(r)}${r.page ? '\nInside the page: ' + r.page : ''}`).join('\n\n') : '(no web results could be loaded)';
       const hist = prev.map(t => 'User: ' + t.q + '\nAssistant: ' + t.a).join('\n\n');
       const prompt = 'Search query: ' + q + '\n\nResults:\n' + list + '\n\n' + (hist ? 'Conversation so far:\n' + hist + '\n\n' : '') + 'Latest question: ' + question;
       const text = await aiQuick({ system: askSystem(), prompt, signal: sig, maxTokens: 900,
@@ -3385,7 +3413,7 @@ async function mountFathom(root, tools, params) {
     if (o.body != null) $('.scan-body', p).innerHTML = o.body;
     if (o.foot != null) $('.scan-foot', p).innerHTML = o.foot;
   }
-  const SCAN_SYSTEM = "You are the AI scan on the Search page of Spageti. You are given a search query and the top web results, numbered, each with a title, address and snippet. " +
+  const SCAN_SYSTEM = "You are the AI scan on the Search page of Spageti. You are given a search query and the top web results, numbered, each with a title, address, snippet and, where it could be read, text taken from inside the page itself. " +
     "Write a short, direct answer to the query using ONLY what those results say: 2 to 5 sentences in plain language, then at most 4 short bullet points (start each with '- ') only if they add something. " +
     "After each claim put the number of the result that supports it in square brackets, like [1] or [2][3]. " +
     "If the results do not really answer the query, say what they do cover and that you could not confirm the answer; if the results are only titles and addresses, you may say what the query is about from well-known general knowledge, starting that sentence with 'Not from the results:'. Never invent facts, numbers, dates or links, and never cite a number that is not in the list. " +
@@ -3395,7 +3423,7 @@ async function mountFathom(root, tools, params) {
       const cited = [...new Set([...text.matchAll(/\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\]/g)].flatMap(m => m[1].split(',').map(x => +x.trim())))].filter(k => k >= 1 && k <= top.length).sort((a, b) => a - b);
       const chips = cited.map(k => { let h = ''; try { h = new URL(top[k - 1].url).hostname.replace(/^www\./, ''); } catch {} return `<button class="cite-chip" data-n="${k}" title="${esc(top[k - 1].title || '')}"><b>${k}</b>${esc(h)}</button>`; }).join('');
       paintScan({ busy: false, state: 'Summary of the top ' + top.length + ' results', body: scanHTML(text, top.length),
-        foot: chips + `<span class="scan-note">Based on the titles and snippets of the results, not the full pages. AI can make mistakes — check the sources. <button class="linkish" data-scan="again">Scan again</button></span>` });
+        foot: chips + `<span class="scan-note">${top.some(r => r.page) ? 'Based on the results and text read from inside ' + top.filter(r => r.page).length + ' of the pages' : 'Based on the titles and snippets of the results (the pages could not be read)'}. AI can make mistakes — check the sources. <button class="linkish" data-scan="again">Scan again</button></span>` });
   }
   let backScan = '';
   async function scan(data, q) {
@@ -3422,11 +3450,12 @@ async function mountFathom(root, tools, params) {
         body: `<p>The AI scan reads your results and writes a short answer here. It can run free and private on this device (${esc(mdl.name)}) — ${esc(size)}, once. Or add a Claude, DeepSeek or Kimi key in Solvra AI.</p><div class="scan-actions"><button class="btn sm primary" data-scan="enable">Turn on free AI scan</button><button class="btn sm" data-scan="ai">Open Solvra AI</button><button class="btn sm" data-scan="off">Not now</button></div>` });
     }
     paintScan({ busy: true, state: st === 'cached' ? 'Waking the on-device AI…' : 'Reading ' + top.length + ' results…', via, body: '', foot: '' });
-    await enrich(top, sig, m => { if (live()) paintScan({ state: m }); });
+    const free = aiQuickCfg().mode === 'free';
+    await enrich(top, sig, m => { if (live()) paintScan({ state: m }); }, { n: top.length, chars: free ? 380 : 1100 });
     if (!live()) return;
     const prompt = 'Search query: ' + q + '\n\nResults:\n' + top.map((r, i) => {
       let host = ''; try { host = new URL(r.url).hostname.replace(/^www\./, ''); } catch {}
-      return '[' + (i + 1) + '] ' + (r.title || '').slice(0, 140) + ' — ' + host + '\n' + (sn(r) || '(no text available)').slice(0, 420);
+      return '[' + (i + 1) + '] ' + (r.title || '').slice(0, 140) + ' — ' + host + '\n' + (sn(r) || '(no text available)').slice(0, 420) + (r.page ? '\nInside the page: ' + r.page : '');
     }).join('\n\n');
     try {
       const text = await aiQuick({ system: SCAN_SYSTEM, prompt, signal: sig, maxTokens: 700,
@@ -3442,7 +3471,7 @@ async function mountFathom(root, tools, params) {
     }
   }
   /* ---------- follow-up questions open AI Mode (a full page), like Google's AI Mode ---------- */
-  const pick = r => ({ title: r.title || '', url: r.url || '', snippet: r.snippet || '', extract: r.extract || '' });
+  const pick = r => ({ title: r.title || '', url: r.url || '', snippet: r.snippet || '', extract: r.extract || '', page: r.page || '' });
   function goAI(question) {
     question = String(question || '').trim();
     if (!question || !lastQ) return;
@@ -3516,7 +3545,6 @@ async function mountFathom(root, tools, params) {
   function paintMore(St) {
     const m = $('#fMore', root); if (!m) return;
     if (St.busy) m.innerHTML = '<span class="spinner"></span>Loading more results…';
-    else if (St.err) m.innerHTML = `${esc(St.err)} <button class="btn sm" data-more>Try again</button>`;
     else if (St.done) m.textContent = 'That’s all the results this search could find.';
     else m.innerHTML = '<button class="btn" data-more>Load more results</button>';
     const st = $('#fStats', root); if (st) st.textContent = St.all.length + ' results';
@@ -3554,7 +3582,8 @@ async function mountFathom(root, tools, params) {
       St.page++;
       if (St.all.length === before) { if (++St.empty >= 2) St.done = true; } else St.empty = 0;
       if (St.page >= 9) St.done = true;
-    } catch (e) { St.err = 'Couldn’t load more right now.'; }
+      St.fail = 0;
+    } catch (e) { if (++St.fail >= 2) St.done = true; }          // a failed page of results is retried quietly, then the list simply ends
     St.busy = false;
     if (St.id === runId) { paintMore(St); observeMore(); if (!St.err && !St.done && St.all.length < AUTO_FILL) setTimeout(loadMore, 150); }   // keep going by itself until there are plenty
   }
@@ -3569,7 +3598,7 @@ async function mountFathom(root, tools, params) {
     if (scanCtl) scanCtl.abort();
     if (moreIO) moreIO.disconnect();
     const my = ++runId; lastData = null; lastQ = q;
-    const St = S = { q, id: my, all: [], seen: new Set(), page: 0, done: false, busy: false, err: '', empty: 0, google: null, scanned: false, batchDone: false };
+    const St = S = { q, id: my, all: [], seen: new Set(), page: 0, done: false, busy: false, err: '', empty: 0, google: null, scanned: false, batchDone: false, fail: 0 };
     const results = $('#fResults', root);
     results.innerHTML = (scanOn() ? scanPanel(q) : '') + `<div id="fList"><div class="stats"><span class="spinner"></span>Searching…</div></div>`;
     const hit = restore ? cacheGet(q) : null;
@@ -6827,7 +6856,7 @@ function aiMarkdown(src, opts = {}) {
    The model asks for actions in a ```nimbus block; Spageti runs them (writes need
    the user's OK unless they turned that off) and sends the results back.
    ========================================================================== */
-const NA_MAX_STEPS = 8, NA_MAX_CALLS = 6;
+const NA_MAX_STEPS = 24, NA_MAX_CALLS = 6;
 const naStr = (v, n = 4000) => v == null ? '' : String(v).slice(0, n);
 const naBool = v => v === true || v === 'true' || v === 1 || v === 'yes';
 const naDate = v => /^\d{4}-\d{2}-\d{2}$/.test(String(v || '').trim()) ? String(v).trim() : '';
@@ -6993,6 +7022,282 @@ function naCalc(expr) {
   if (typeof v !== 'number' || !isFinite(v)) throw new Error('That has no numeric answer.');
   return v;
 }
+/* ---------- Computer files ----------
+   The user connects a folder with the browser's own folder picker; the browser asks them to allow it, and Solvra AI can reach
+   only that folder. Handles are kept in a separate small database so they stay out of backups. Reads and writes need the
+   permission the user gave (read-only or read & write) and, with "ask me first" on, an OK on every action. */
+const PC_KEY = 'ai:folders';
+const pcSupported = () => typeof window.showDirectoryPicker === 'function';
+const pcFolders = () => { const v = store.get(PC_KEY, []); return Array.isArray(v) ? v.filter(f => f && f.id && f.name) : []; };
+const pcDb = () => new Promise((res, rej) => {
+  if (!window.indexedDB) return rej(new Error('no IndexedDB'));
+  const r = indexedDB.open(DB_NAME + '-fs', 1);
+  r.onupgradeneeded = () => { if (!r.result.objectStoreNames.contains('h')) r.result.createObjectStore('h'); };
+  r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+});
+async function pcIdb(mode, fn) {
+  const db = await pcDb();
+  try { return await new Promise((res, rej) => { const t = db.transaction('h', mode); let q; try { q = fn(t.objectStore('h')); } catch (e) { rej(e); return; } t.oncomplete = () => res(q && 'result' in q ? q.result : undefined); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); }
+  finally { db.close(); }
+}
+const pcHandle = id => pcIdb('readonly', s => s.get(id)).catch(() => null);
+async function pcPerm(h, write, ask) {                       // true when the browser says we may use this folder now
+  const o = { mode: write ? 'readwrite' : 'read' };
+  try { if ((await h.queryPermission(o)) === 'granted') return true; if (ask) return (await h.requestPermission(o)) === 'granted'; } catch {}
+  return false;
+}
+async function pcAdd(write) {                                // must be called from a click: opens the browser's folder picker
+  const h = await window.showDirectoryPicker({ id: 'spageti-solvra', mode: write ? 'readwrite' : 'read' });
+  const list = pcFolders();
+  for (const f of list) { const o = await pcHandle(f.id); if (o && (await o.isSameEntry(h).catch(() => false))) { await pcIdb('readwrite', s => s.put(h, f.id)); f.mode = write ? 'readwrite' : f.mode; store.set(PC_KEY, list); return f; } }
+  if (list.length >= 5) throw new Error('You can connect up to 5 folders. Remove one first.');
+  const f = { id: uid(), name: h.name || 'Folder', mode: write ? 'readwrite' : 'read', at: Date.now() };
+  await pcIdb('readwrite', s => s.put(h, f.id));
+  list.push(f); store.set(PC_KEY, list); return f;
+}
+async function pcRemove(id) { try { await pcIdb('readwrite', s => s.delete(id)); } catch {} store.set(PC_KEY, pcFolders().filter(f => f.id !== id)); }
+async function pcResolve(path, write) {
+  const roots = pcFolders();
+  if (!roots.length) throw new Error('No computer folder is connected. Ask the user to press “Computer files” in Solvra AI and connect one.');
+  const parts = String(path || '').replace(/\\/g, '/').split('/').map(x => x.trim()).filter(x => x && x !== '.');
+  if (parts.some(x => x === '..')) throw new Error('“..” is not allowed in a path.');
+  let root = parts.length ? roots.find(f => f.name.toLowerCase() === parts[0].toLowerCase()) : null;
+  if (root) parts.shift(); else if (roots.length === 1) root = roots[0];
+  else throw new Error('Start the path with one of the connected folders: ' + roots.map(f => f.name).join(', ') + '.');
+  if (write && root.mode !== 'readwrite') throw new Error('“' + root.name + '” was connected as read-only. The user can connect it again with “read & write”.');
+  const h = await pcHandle(root.id);
+  if (!h) throw new Error('“' + root.name + '” needs to be connected again (Computer files → Connect).');
+  if (!(await pcPerm(h, write, true))) throw new Error('The browser is not allowing access to “' + root.name + '” right now. The user can press “Allow again” in Computer files.');
+  return { root, h, parts, shown: root.name + (parts.length ? '/' + parts.join('/') : '') };
+}
+const pcErr = (e, what) => e && (e.name === 'NotFoundError' || e.name === 'TypeMismatchError') ? new Error('Nothing found at “' + what + '” (check the exact name with pc.list).') : e;
+async function pcDirAt(h, parts) { for (const p of parts) h = await h.getDirectoryHandle(p); return h; }
+async function pcFileAt(h, parts) { const d = await pcDirAt(h, parts.slice(0, -1)); return d.getFileHandle(parts[parts.length - 1]); }
+const PC_SKIP = /^(node_modules|\.git|\.svn|\.hg|__pycache__|\.cache|\$RECYCLE\.BIN|System Volume Information)$/i;
+const PC_PREVIEW = 12000;
+const NA_PC = {
+  'pc.list': async a => {
+    const r = await pcResolve(a.path || a.folder, false);
+    try {
+      const dir = await pcDirAt(r.h, r.parts), dirs = [], files = [];
+      for await (const [name, e] of dir.entries()) { if (e.kind === 'directory') dirs.push(name); else files.push({ name, e }); if (dirs.length + files.length > 400) break; }
+      const out = [];
+      for (const f of files.sort((x, y) => x.name.localeCompare(y.name)).slice(0, 150)) { try { const file = await f.e.getFile(); out.push({ name: f.name, size: file.size, modified: naIso(file.lastModified) }); } catch { out.push({ name: f.name }); } }
+      return { ok: true, data: { path: r.shown, folders: dirs.sort((x, y) => x.localeCompare(y)).slice(0, 150), files: out, note: dirs.length + files.length > 400 ? 'Only the first 400 items are shown.' : undefined }, out: dirs.length + ' folder' + (dirs.length === 1 ? '' : 's') + ', ' + files.length + ' file' + (files.length === 1 ? '' : 's') + ' in ' + naStr(r.shown, 50) };
+    } catch (e) { throw pcErr(e, r.shown); }
+  },
+  'pc.read': async a => {
+    const r = await pcResolve(a.path || a.name, false);
+    if (!r.parts.length) return naFail('Give the path of a file, like ' + r.root.name + '/notes.txt.');
+    try {
+      const file = await (await pcFileAt(r.h, r.parts)).getFile(), info = { path: r.shown, size: file.size, modified: naIso(file.lastModified) };
+      if (!(NA_TEXT_EXT.test(file.name) || /^text\//.test(file.type) || /\.(py|java|c|h|cpp|cs|go|rs|rb|php|sh|sql|toml|cfg|conf|env|tex|rtf|bat|ps1|kt|swift|r|lua|vue|jsx|tsx|scss|less)$/i.test(file.name)))
+        return { ok: true, data: Object.assign(info, { note: 'This is not a plain-text file, so its contents can’t be read here.' }), out: 'Looked at “' + naStr(file.name, 40) + '”' };
+      if (file.size > 3e6) return { ok: true, data: Object.assign(info, { note: 'This file is too large (over 3 MB) to read here.' }), out: 'Looked at “' + naStr(file.name, 40) + '”' };
+      const text = await file.text(), start = Math.max(0, parseInt(a.start, 10) || 0), end = Math.min(text.length, start + PC_PREVIEW);
+      return { ok: true, data: Object.assign(info, { text: text.slice(start, end), truncated: end < text.length, nextStart: end < text.length ? end : undefined, note: end < text.length ? 'Not the whole file. Call pc.read again with "start": ' + end + ' to continue.' : undefined }), out: 'Read “' + naStr(file.name, 40) + '”' };
+    } catch (e) { throw pcErr(e, r.shown); }
+  },
+  'pc.search': async (a, ctx) => {
+    const q = naStr(a.query || a.q, 100).trim().toLowerCase(); if (!q) return naFail('Give a "query".');
+    const r = await pcResolve(a.path || a.folder, false), hits = [], t0 = Date.now();
+    let seen = 0, reads = 0, stopped = false;
+    const walk = async (dir, rel, depth) => {
+      for await (const [name, e] of dir.entries()) {
+        if (hits.length >= 30 || ++seen > 4000 || Date.now() - t0 > 12000 || (ctx && ctx.signal && ctx.signal.aborted)) { stopped = true; return; }
+        const p = rel ? rel + '/' + name : name;
+        if (e.kind === 'directory') { if (!PC_SKIP.test(name) && depth < 8) await walk(e, p, depth + 1); if (stopped) return; continue; }
+        if (name.toLowerCase().includes(q)) { hits.push({ path: r.root.name + '/' + p, match: 'file name' }); continue; }
+        if (NA_TEXT_EXT.test(name) && reads < 400) {
+          reads++;
+          try { const f = await e.getFile(); if (f.size > 400000) continue; const t = await f.text(), i = t.toLowerCase().indexOf(q); if (i >= 0) hits.push({ path: r.root.name + '/' + p, match: 'text', snippet: naStr(t.slice(Math.max(0, i - 60), i + 100).replace(/\s+/g, ' '), 170) }); } catch {}
+        }
+      }
+    };
+    try { await walk(await pcDirAt(r.h, r.parts), r.parts.join('/'), 0); } catch (e) { throw pcErr(e, r.shown); }
+    return { ok: true, data: { searched: r.shown, results: hits, note: stopped ? 'The search stopped early (limits on time or number of files), so there may be more.' : undefined }, out: hits.length ? hits.length + ' match' + (hits.length === 1 ? '' : 'es') : 'No matches' };
+  },
+  'pc.write': async a => {
+    const r = await pcResolve(a.path || a.name, true);
+    if (!r.parts.length) return naFail('Give a file path like ' + r.root.name + '/notes.txt.');
+    const name = r.parts[r.parts.length - 1];
+    if (/[\\/:*?"<>|]/.test(name) || /^\.+$/.test(name)) return naFail('That is not a valid file name.');
+    const text = naStr(a.text != null ? a.text : a.content, 400000);
+    try {
+      let dir = r.h; for (const part of r.parts.slice(0, -1)) dir = await dir.getDirectoryHandle(part, { create: true });
+      let exists = true, old = ''; try { const fh = await dir.getFileHandle(name); old = await (await fh.getFile()).text(); } catch { exists = false; }
+      if (exists && !naBool(a.overwrite) && !naBool(a.append)) return naFail('“' + r.shown + '” already exists. To replace it, call pc.write again with "overwrite": true, or use "append": true to add to the end.');
+      const fh = await dir.getFileHandle(name, { create: true }), w = await fh.createWritable();
+      await w.write(naBool(a.append) && exists ? old + text : text); await w.close();
+      return { ok: true, data: { written: true, path: r.shown, bytes: text.length, replaced: exists && !naBool(a.append), appended: exists && naBool(a.append) }, out: (exists ? (naBool(a.append) ? 'Added to “' : 'Replaced “') : 'Saved “') + naStr(name, 40) + '” in ' + naStr(r.root.name, 30) };
+    } catch (e) { throw pcErr(e, r.shown); }
+  }
+};
+/* ---------- App panel + AI pointer ----------
+   Solvra AI can open a Spageti app in a panel beside the chat, then move a visible pointer, click, type and scroll in it.
+   This acts only inside that panel (a second copy of Spageti on this page). A web page cannot move your real mouse. */
+const AI_WS = { frame: null, ptr: null, map: new Map(), n: 0, timer: 0, show: null, hide: null };
+const wsSleep = ms => new Promise(r => setTimeout(r, ms));
+const wsDoc = () => { try { return AI_WS.frame && document.body.contains(AI_WS.frame) ? AI_WS.frame.contentDocument : null; } catch { return null; } };
+const wsWin = () => wsDoc() && AI_WS.frame.contentWindow;
+const wsClean = (t, n = 60) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, n);
+const WS_SEL = 'a[href],button,input,select,textarea,summary,[role=button],[role=tab],[role=link],[role=checkbox],[role=switch],[role=menuitem],[role=option],[contenteditable=""],[contenteditable="true"],[onclick],[tabindex]:not([tabindex="-1"])';
+const WS_NOTYPE = /^(checkbox|radio|button|submit|reset|file|image|hidden|color|range|password)$/i;
+function wsKind(el) {
+  const t = el.tagName.toLowerCase();
+  if (t === 'a') return 'link'; if (t === 'select') return 'dropdown'; if (t === 'textarea') return 'text box';
+  if (t === 'input') { const y = (el.type || 'text').toLowerCase(); return y === 'checkbox' ? 'checkbox' : y === 'radio' ? 'radio' : /^(button|submit|reset|image)$/.test(y) ? 'button' : y === 'password' ? 'password field' : y === 'file' ? 'file picker' : 'text box'; }
+  if (el.isContentEditable) return 'text box';
+  return el.getAttribute('role') || 'button';
+}
+function wsLabel(el) {
+  let t = el.getAttribute('aria-label') || '';
+  if (!t && /^(input|textarea|select)$/i.test(el.tagName)) t = (el.labels && el.labels[0] && el.labels[0].innerText) || el.placeholder || el.getAttribute('title') || el.name || '';
+  if (!t) t = el.innerText || el.getAttribute('title') || el.value || el.alt || '';
+  if (!t) { const i = el.querySelector && el.querySelector('img[alt],svg title'); t = i ? (i.alt || i.textContent) : ''; }
+  if (!t) { const d = el.dataset || {}, v = d.color || d.c || d.value || d.id || d.action || d.act; t = v ? 'option ' + v : ''; }
+  if (!t) { const c = String(el.className && el.className.baseVal != null ? el.className.baseVal : el.className || '').replace(/\b(btn|sm|icon-btn|ghost|primary|active|on)\b/g, '').trim().split(/\s+/)[0]; t = c ? 'button (' + c + ')' : ''; }
+  return wsClean(t) || '(no label)';
+}
+const wsBlocked = el => !!el.closest('[data-no-ai]') || (el.tagName === 'INPUT' && /^password$/i.test(el.type));
+function wsVisible(el, win) {
+  const r = el.getBoundingClientRect(); if (r.width < 4 || r.height < 4) return null;
+  const cs = win.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none' || +cs.opacity === 0) return null;
+  if (el.closest('[hidden],[inert],[aria-hidden="true"]')) return null;
+  return r;
+}
+function wsState() { const d = wsDoc(), w = wsWin(); if (!d) throw new Error('No app is open beside the chat. Call open.app first.'); return { d, w }; }
+const wsGet = id => { const el = AI_WS.map.get(+id); if (!el || !el.isConnected) throw new Error('That element is gone or the screen changed. Call screen.look again for fresh ids.'); wsState(); return el; };
+function wsPointer(on, text) { const p = AI_WS.ptr; if (!p) return; p.classList.toggle('on', on); if (text) p.querySelector('span').textContent = text; clearTimeout(AI_WS.timer); if (on) AI_WS.timer = setTimeout(() => p.classList.remove('on'), 6000); }
+async function wsMove(el, say) {
+  const { w } = wsState(); let r = el.getBoundingClientRect();
+  if (r.top < 0 || r.bottom > w.innerHeight || r.left < 0 || r.right > w.innerWidth) { el.scrollIntoView({ block: 'center', inline: 'center' }); await wsSleep(260); r = el.getBoundingClientRect(); }
+  const x = Math.round(Math.max(6, Math.min(w.innerWidth - 6, r.left + Math.min(r.width / 2, 120)))), y = Math.round(Math.max(6, Math.min(w.innerHeight - 6, r.top + r.height / 2)));
+  const p = AI_WS.ptr; if (p) { p.classList.toggle('flip', x > w.innerWidth - 130); p.classList.add('on'); p.style.transform = 'translate(' + (x - 3) + 'px,' + (y - 2) + 'px)'; if (say) p.querySelector('span').textContent = say; clearTimeout(AI_WS.timer); }
+  await wsSleep(560);
+  return { x, y };
+}
+function wsRipple(x, y) { const b = AI_WS.ptr && AI_WS.ptr.parentNode; if (!b) return; const r = document.createElement('i'); r.className = 'ai-rip'; r.style.left = x + 'px'; r.style.top = y + 'px'; b.appendChild(r); setTimeout(() => r.remove(), 700); }
+async function wsAfter() {
+  await wsSleep(450); const { d, w } = wsState();
+  const modal = d.querySelector('.modal-back .modal, [role=dialog]');
+  return { page: wsClean(w.location.hash || '#/', 60), title: wsClean((d.querySelector('.app-title,h1,h2') || {}).textContent, 60), dialogOpen: modal ? wsClean(modal.innerText, 300) : undefined, text: wsClean(d.body.innerText, 400) };
+}
+function wsLook() {
+  const { d, w } = wsState(), out = [], seen = new Set(); AI_WS.map.clear(); AI_WS.n = 0;
+  let frames = d.querySelectorAll('iframe').length;
+  for (const el of d.querySelectorAll(WS_SEL)) {
+    if (out.length >= 70) break;
+    if (seen.has(el) || el.closest('[data-no-ai]')) continue;
+    if (el.tagName === 'A' && !el.getAttribute('href')) continue;
+    const r = wsVisible(el, w); if (!r) continue;
+    if (r.bottom < 0 || r.top > w.innerHeight || r.right < 0 || r.left > w.innerWidth) continue;
+    seen.add(el);
+    if (el.parentElement && el.parentElement.closest(WS_SEL) && el.parentElement.closest('button,a[href]') && !/^(input|select|textarea)$/i.test(el.tagName)) continue;   // inner bits of a button
+    const id = ++AI_WS.n; AI_WS.map.set(id, el);
+    const o = { id, kind: wsKind(el), label: wsLabel(el) };
+    if (/^(input|textarea)$/i.test(el.tagName) && !/^(checkbox|radio|button|submit|password|file)$/i.test(el.type || '')) o.value = wsClean(el.value, 80);
+    if (el.tagName === 'SELECT') { o.value = wsClean(el.options[el.selectedIndex] && el.options[el.selectedIndex].text, 60); o.options = [...el.options].slice(0, 12).map(x => wsClean(x.text, 40)); }
+    if (el.type === 'checkbox' || el.type === 'radio') o.checked = el.checked;
+    if (el.disabled) o.disabled = true;
+    if (el.tagName === 'A') { const h = el.getAttribute('href') || ''; if (/^https?:/i.test(h) && new URL(h, w.location.href).origin !== w.location.origin) o.external = true; }
+    if (wsBlocked(el)) o.note = 'cannot be used by Solvra AI';
+    out.push(o);
+  }
+  const se = d.scrollingElement || d.documentElement;
+  return { page: wsClean(w.location.hash || '#/', 60), elements: out, text: wsClean(d.body.innerText, 1400), embeddedFrames: frames || undefined, scroll: { y: Math.round(se.scrollTop), canScrollDown: se.scrollTop + w.innerHeight < se.scrollHeight - 8 }, note: 'Ids are only valid until the next screen.look.' };
+}
+function wsFire(el, w, x, y) {
+  const o = { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, button: 0 };
+  const P = w.PointerEvent || w.MouseEvent;
+  for (const t of ['pointerover', 'mouseover', 'pointermove', 'mousemove', 'pointerdown', 'mousedown']) el.dispatchEvent(new (t[0] === 'p' ? P : w.MouseEvent)(t, o));
+  try { el.focus({ preventScroll: true }); } catch {}
+  for (const t of ['pointerup', 'mouseup']) el.dispatchEvent(new (t[0] === 'p' ? P : w.MouseEvent)(t, o));
+  el.click();
+}
+const wsLabelOf = id => { try { const el = AI_WS.map.get(+id); return el && el.isConnected ? wsLabel(el) : ''; } catch { return ''; } };
+const NA_SCREEN = {
+  'open.app': async a => {
+    const app = APPS.find(x => x.id === String(a.app || '').toLowerCase() || x.name.toLowerCase() === String(a.app || '').toLowerCase());
+    if (!app) return naFail('There is no app called “' + naStr(a.app, 30) + '”.');
+    if (app.id === 'ai') return naFail('You are already in Solvra AI.');
+    if (AI_WS.show && AI_WS.frame && document.body.contains(AI_WS.frame)) {
+      try { await AI_WS.show(app.id); }
+      catch { try { AI_WS.hide && AI_WS.hide(); } catch {} return { ok: true, data: { opened: app.name, note: 'A panel is not possible in this browser, so a button to open ' + app.name + ' is shown to the user.' }, out: 'Open ' + app.name, open: app.id }; }
+      if (wsDoc()) return { ok: true, data: { opened: app.name, where: 'a panel beside the chat', note: 'The app is open in a panel next to the chat. Call screen.look to see what is on it, then use screen.click / screen.type / screen.scroll.' }, out: 'Opened ' + app.name + ' beside the chat', open: app.id };
+    }
+    return { ok: true, data: { opened: app.name, note: 'A button to open ' + app.name + ' is shown to the user.' }, out: 'Open ' + app.name, open: app.id };
+  },
+  'screen.look': async () => { const r = wsLook(); return { ok: true, data: r, out: r.elements.length + ' things on screen' }; },
+  'screen.move': async a => { const el = wsGet(a.id); await wsMove(el, 'Solvra AI'); return { ok: true, data: { moved: wsLabel(el) }, out: 'Pointed at “' + wsLabel(el) + '”' }; },
+  'screen.click': async a => {
+    const el = wsGet(a.id); if (wsBlocked(el)) return naFail('Solvra AI is not allowed to use that element.');
+    if (el.tagName === 'SELECT') return naFail('That is a dropdown. Use screen.select {id, value}.');
+    const lab = wsLabel(el);
+    if (el.tagName === 'A') { const h = el.getAttribute('href') || '', w0 = wsWin(); if (/^https?:/i.test(h) && new URL(h, w0.location.href).origin !== w0.location.origin) return naFail('That link leaves Spageti, so it is not followed. Tell the user the address instead.'); }
+    const { w } = wsState(), pt = await wsMove(el, 'Solvra AI'); wsRipple(pt.x, pt.y); wsFire(el, w, pt.x, pt.y);
+    return { ok: true, data: Object.assign({ clicked: lab }, await wsAfter()), out: 'Clicked “' + lab + '”' };
+  },
+  'screen.type': async a => {
+    const el = wsGet(a.id); if (wsBlocked(el)) return naFail('Solvra AI is not allowed to use that element (password fields are never filled in).');
+    const { d, w } = wsState(), text = naStr(a.text != null ? a.text : a.value, 20000), tag = el.tagName;
+    const editable = tag === 'TEXTAREA' || (tag === 'INPUT' && !WS_NOTYPE.test(el.type || 'text')) || el.isContentEditable;
+    if (!editable) return naFail('That is not a text box. Use screen.click for buttons and checkboxes.');
+    const lab = wsLabel(el), pt = await wsMove(el, 'Solvra AI'); wsRipple(pt.x, pt.y); wsFire(el, w, pt.x, pt.y);
+    if (el.isContentEditable && tag !== 'INPUT' && tag !== 'TEXTAREA') {
+      el.focus(); if (!naBool(a.append)) { const r = d.createRange(); r.selectNodeContents(el); const sel = w.getSelection(); sel.removeAllRanges(); sel.addRange(r); }
+      if (!d.execCommand('insertText', false, text)) { el.textContent = (naBool(a.append) ? el.textContent : '') + text; el.dispatchEvent(new w.Event('input', { bubbles: true })); }
+    } else {
+      const proto = tag === 'TEXTAREA' ? w.HTMLTextAreaElement.prototype : w.HTMLInputElement.prototype;
+      Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, (naBool(a.append) ? el.value : '') + text);
+      el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true }));
+    }
+    if (naBool(a.submit)) {
+      const k = { key: 'Enter', code: 'Enter', keyCode: 13, which: 13, bubbles: true, cancelable: true };
+      const ok = el.dispatchEvent(new w.KeyboardEvent('keydown', k)); el.dispatchEvent(new w.KeyboardEvent('keypress', k)); el.dispatchEvent(new w.KeyboardEvent('keyup', k));
+      if (ok && el.form && el.form.requestSubmit) { try { el.form.requestSubmit(); } catch {} }
+    }
+    return { ok: true, data: Object.assign({ typedInto: lab, chars: text.length, submitted: naBool(a.submit) || undefined }, await wsAfter()), out: 'Typed into “' + lab + '”' };
+  },
+  'screen.select': async a => {
+    const el = wsGet(a.id); if (el.tagName !== 'SELECT') return naFail('That is not a dropdown.');
+    const want = String(a.value != null ? a.value : a.option).trim().toLowerCase(), opt = [...el.options].find(o => o.value.toLowerCase() === want || o.text.trim().toLowerCase() === want) || [...el.options].find(o => o.text.toLowerCase().includes(want));
+    if (!opt) return naFail('No such option. Options: ' + [...el.options].slice(0, 12).map(o => wsClean(o.text, 30)).join(', '));
+    const { w } = wsState(), lab = wsLabel(el), pt = await wsMove(el, 'Solvra AI'); wsRipple(pt.x, pt.y);
+    el.value = opt.value; el.dispatchEvent(new w.Event('input', { bubbles: true })); el.dispatchEvent(new w.Event('change', { bubbles: true }));
+    return { ok: true, data: Object.assign({ selected: wsClean(opt.text) }, await wsAfter()), out: 'Chose “' + wsClean(opt.text, 40) + '” in “' + lab + '”' };
+  },
+  'screen.key': async a => {
+    const map = { enter: 'Enter', escape: 'Escape', esc: 'Escape', tab: 'Tab', up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight', arrowup: 'ArrowUp', arrowdown: 'ArrowDown', arrowleft: 'ArrowLeft', arrowright: 'ArrowRight', backspace: 'Backspace', delete: 'Delete', space: ' ' };
+    const key = map[String(a.key || '').toLowerCase()]; if (!key) return naFail('Allowed keys: Enter, Escape, Tab, Up, Down, Left, Right, Backspace, Delete, Space.');
+    const { d, w } = wsState(), el = d.activeElement && d.activeElement !== d.body ? d.activeElement : d.body;
+    if (el.tagName === 'INPUT' && /^password$/i.test(el.type)) return naFail('Solvra AI is not allowed to use password fields.');
+    const k = { key, code: key === ' ' ? 'Space' : key, bubbles: true, cancelable: true, keyCode: { Enter: 13, Escape: 27, Tab: 9, ArrowUp: 38, ArrowDown: 40, ArrowLeft: 37, ArrowRight: 39, Backspace: 8, Delete: 46, ' ': 32 }[key] };
+    const ok = el.dispatchEvent(new w.KeyboardEvent('keydown', k)); el.dispatchEvent(new w.KeyboardEvent('keyup', k));
+    if (ok && (key === 'Enter' || key === ' ') && /^(BUTTON|A|SUMMARY)$/.test(el.tagName)) el.click();
+    wsPointer(true, 'Solvra AI');
+    return { ok: true, data: Object.assign({ pressed: key }, await wsAfter()), out: 'Pressed ' + (key === ' ' ? 'Space' : key) };
+  },
+  'screen.scroll': async a => {
+    const { d, w } = wsState(), dir = String(a.direction || a.dir || 'down').toLowerCase();
+    if (!/^(up|down|top|bottom)$/.test(dir)) return naFail('Use direction up, down, top or bottom.');
+    const cands = []; if (a.id != null && a.id !== '') { let e = wsGet(a.id); while (e && e !== d.body) { cands.push(e); e = e.parentElement; } }
+    const big = [...d.querySelectorAll('*')].filter(e => { const cs = w.getComputedStyle(e); return /(auto|scroll)/.test(cs.overflowY) && e.scrollHeight > e.clientHeight + 20 && e.clientHeight > 80; }).sort((x, y) => y.clientWidth * y.clientHeight - x.clientWidth * x.clientHeight);
+    cands.push(...big, d.scrollingElement || d.documentElement);
+    const can = e => { const m = e.scrollHeight - e.clientHeight; return dir === 'down' ? e.scrollTop < m - 2 : dir === 'up' ? e.scrollTop > 2 : dir === 'top' ? e.scrollTop > 2 : e.scrollTop < m - 2; };
+    const t = cands.find(can) || cands[0], step = Math.max(120, Math.round(t.clientHeight * 0.8));
+    t.scrollTo({ top: dir === 'top' ? 0 : dir === 'bottom' ? t.scrollHeight : t.scrollTop + (dir === 'down' ? step : -step), behavior: 'smooth' });
+    wsPointer(true, 'Solvra AI'); await wsSleep(600);
+    return { ok: true, data: { scrolled: dir, atBottom: t.scrollTop >= t.scrollHeight - t.clientHeight - 4, atTop: t.scrollTop <= 2, note: 'Call screen.look to see what is visible now.' }, out: 'Scrolled ' + dir };
+  }
+};
+const NA_ASK = new Set(['pc.list', 'pc.read', 'pc.search', 'pc.write', 'screen.click', 'screen.type', 'screen.select', 'screen.key']);
+function naPcPrompt() {
+  const f = pcFolders(); if (!f.length) return '';
+  return '\n- pc (files on the user\'s own computer, in folders they connected: ' + f.map(x => '"' + x.name + '"' + (x.mode === 'readwrite' ? ' (read & write)' : ' (read only)')).join(', ') + '): pc.list {path}, pc.read {path, start}, pc.search {query, path}' + (f.some(x => x.mode === 'readwrite') ? ', pc.write {path, text, overwrite, append}' : '') +
+    '. Paths start with the folder name, like "' + f[0].name + '/notes/todo.txt". You can only see inside these folders, you cannot delete or move files, and you can only read plain-text files. List before you read, never guess file names, and tell the user which files you looked at.';
+}
+
 const NA_SPECIAL = {
   'vault.list': async a => { const all = naVaultItems(); const dir = a.folder ? all.find(x => x.type === 'folder' && x.name.toLowerCase() === String(a.folder).toLowerCase()) : null; let it = all.filter(x => x.type === 'file' && (!a.folder || (dir && x.parent === dir.id))); const total = it.length; return { ok: true, data: { total, files: it.slice(0, 100).map(f => ({ id: f.id, name: f.name, path: naVaultPath(f, all), size: f.size, type: f.mime || '' })) }, out: total + ' file' + (total === 1 ? '' : 's') }; },
   'vault.search': async a => { const q = naStr(a.query || a.q, 100).toLowerCase(); if (!q) return naFail('Give a "query".'); const all = naVaultItems(); const it = all.filter(x => x.type === 'file' && naVaultPath(x, all).toLowerCase().includes(q)); return { ok: true, data: { total: it.length, files: it.slice(0, 30).map(f => ({ id: f.id, name: f.name, path: naVaultPath(f, all), size: f.size })) }, out: it.length ? 'Found ' + it.length : 'Found nothing' }; },
@@ -7072,6 +7377,7 @@ const NA_SPECIAL = {
   'calc.eval': async a => { const v = naCalc(a.expression || a.expr); return { ok: true, data: { result: v }, out: naStr(a.expression || a.expr, 60) + ' = ' + v }; },
   'open.app': async a => { const app = APPS.find(x => x.id === String(a.app || '').toLowerCase() || x.name.toLowerCase() === String(a.app || '').toLowerCase()); if (!app) return naFail('There is no app called “' + naStr(a.app, 30) + '”.'); return { ok: true, data: { opened: app.name, note: 'A button to open ' + app.name + ' is shown to the user.' }, out: 'Open ' + app.name, open: app.id }; }
 };
+Object.assign(NA_SPECIAL, NA_PC, NA_SCREEN);
 const naKnown = tool => { const [id, act0] = String(tool).split('.'); const act = id === 'courier' && act0 === 'send' ? 'create' : act0; return !!(NA_SPECIAL[tool] || (NA_APPS[id] && ['list', 'search', 'get', 'create', 'update', 'delete'].includes(act) && !(NA_APPS[id].readOnly && NA_WRITE.has(act)))); };
 async function naExec(tool, a, ctx = {}) {
   a = a && typeof a === 'object' && !Array.isArray(a) ? a : {};
@@ -7080,7 +7386,7 @@ async function naExec(tool, a, ctx = {}) {
   try { return NA_SPECIAL[tool] ? await NA_SPECIAL[tool](a, ctx) : naListOp(id, act, a); }
   catch (e) { if (e && e.name === 'AbortError') throw e; return naFail((e && e.message) || 'That action failed.'); }
 }
-const naIsWrite = tool => { const act = String(tool).split('.')[1]; return NA_WRITE.has(act) && tool !== 'ledger.get'; };
+const naIsWrite = tool => { const act = String(tool).split('.')[1]; return (NA_WRITE.has(act) && tool !== 'ledger.get') || tool === 'pc.write'; };
 
 /* What the user sees on the approval / result card. */
 function naDescribe(tool, a) {
@@ -7103,7 +7409,12 @@ function naDescribe(tool, a) {
     'ledger.get': ['Ledger', '📊', 'Read your spreadsheet'], 'ledger.set': ['Ledger', '📊', 'Fill in ' + (a.cells && typeof a.cells === 'object' ? Object.keys(a.cells).length : 1) + ' spreadsheet cell(s)'],
     'imagine.generate': ['Imagine', '🎨', 'Draw a picture ' + q(a.prompt)], 'web.search': ['Web', '🔎', 'Search the web for ' + q(a.query || a.q)],
     'weather.get': ['Barometer', '⛅', 'Check the weather in ' + naStr(a.city || a.place, 40)], 'news.top': ['Bulletin', '📰', 'Read the top news'], 'map.search': ['Compass', '🧭', 'Look up ' + q(a.query || a.q)],
-    'calc.eval': ['Abacus', '🧮', 'Calculate ' + naStr(a.expression || a.expr, 50)], 'open.app': ['Spageti', '↗️', 'Show a button for ' + naStr(a.app, 30)]
+    'screen.look': ['Pointer', '🖱️', 'Look at the app on screen'], 'screen.move': ['Pointer', '🖱️', 'Point at ' + q(wsLabelOf(a.id) || 'something')],
+    'screen.click': ['Pointer', '🖱️', 'Click ' + q(wsLabelOf(a.id) || 'a button')], 'screen.type': ['Pointer', '🖱️', 'Type ' + q(naStr(a.text != null ? a.text : a.value, 40)) + ' into ' + q(wsLabelOf(a.id) || 'a box')],
+    'screen.select': ['Pointer', '🖱️', 'Choose ' + q(a.value != null ? a.value : a.option) + ' in ' + q(wsLabelOf(a.id) || 'a dropdown')], 'screen.key': ['Pointer', '🖱️', 'Press ' + naStr(a.key, 20)], 'screen.scroll': ['Pointer', '🖱️', 'Scroll ' + naStr(a.direction || a.dir || 'down', 10)],
+    'pc.list': ['Your computer', '🖥️', 'Look inside ' + q(a.path || a.folder || 'your connected folder')], 'pc.read': ['Your computer', '🖥️', 'Read the file ' + q(a.path || a.name)],
+    'pc.search': ['Your computer', '🖥️', 'Search your files for ' + q(a.query || a.q)], 'pc.write': ['Your computer', '🖥️', (naBool(a.append) ? 'Add to the file ' : naBool(a.overwrite) ? 'Replace the file ' : 'Save the file ') + q(a.path || a.name)],
+    'calc.eval': ['Abacus', '🧮', 'Calculate ' + naStr(a.expression || a.expr, 50)], 'open.app': ['Spageti', '↗️', 'Open ' + naStr(a.app, 30) + ' beside the chat']
   }[tool];
   return s ? { app: s[0], icon: s[1], title: s[2], write } : { app: 'Spageti', icon: '❔', title: naStr(tool, 40), write: false };
 }
@@ -7143,7 +7454,8 @@ Tools. Every app below has: <app>.list {limit}, <app>.search {query}, <app>.get 
 - album and imagine: list, search, get only (names and prompts)
 - vault (files): vault.list {folder}, vault.search {query}, vault.get {id or name} reads small text files, vault.create {name, text, folder}, vault.delete {id}
 - ledger (spreadsheet A–L, rows 1–40): ledger.get {range}, ledger.set {cells:{"A1":"Total","B1":"=SUM(B2:B9)"}}
-Also: web.search {query}; weather.get {city}; news.top {category: top|new|best|ask|show, limit}; map.search {query}; calc.eval {expression}; imagine.generate {prompt, shape: square|wide|tall}; open.app {app} (shows the user a button to open that app).`;
+Also: web.search {query}; weather.get {city}; news.top {category: top|new|best|ask|show, limit}; map.search {query}; calc.eval {expression}; imagine.generate {prompt, shape: square|wide|tall}; open.app {app} (opens that app in a panel next to the chat so you can use it).
+POINTER: after open.app you can operate the app like a person, with a visible pointer. screen.look {} lists what is on screen (each item has an id, kind, label, value) plus the visible text. Then use screen.click {id}, screen.type {id, text, submit, append}, screen.select {id, value}, screen.key {key: Enter|Escape|Tab|Up|Down|Left|Right|Backspace|Delete|Space}, screen.scroll {direction: up|down|top|bottom}, screen.move {id}. Ids change on every screen.look, so look again after the screen changes. Never guess ids. You cannot use password fields or links that leave Spageti, and this panel is not the user's real computer mouse. Prefer the direct tools (memo.create, etc.) for plain data work and use the pointer when the user wants to see it done or when no direct tool exists.` + naPcPrompt();
 }
 
 function mountAI(root, tools) {
@@ -7186,6 +7498,7 @@ function mountAI(root, tools) {
   tools.innerHTML = `
     <button class="btn ghost sm ai-toggle" id="aiSideToggle">☰ Chats</button>
     <button class="btn ghost sm" id="aiExport">${I.download} Export chat</button>
+    <button class="btn ghost sm" id="aiFiles" title="Let Solvra AI use a folder on your computer, with your permission">🖥 Computer files</button>
     <button class="btn ghost sm" id="aiSettings">⚙ Settings</button>`;
 
   root.innerHTML = `
@@ -7216,6 +7529,13 @@ function mountAI(root, tools) {
           <div class="ai-foot" id="aiFoot"></div>
         </div>
       </section>
+      <aside class="ai-ws" id="aiWs" aria-label="App panel">
+        <div class="ai-ws-head"><span id="aiWsIcon"></span><b id="aiWsTitle">App</b>
+          <button class="btn ghost sm" id="aiWsFull" title="Open this app full screen">⤢ Full screen</button>
+          <button class="btn ghost sm" id="aiWsClose" title="Close the panel" aria-label="Close the panel">✕</button></div>
+        <div class="ai-ws-body"><iframe id="aiWsFrame" name="spageti-ws" title="App panel"></iframe>
+          <div class="ai-ptr" id="aiPtr"><svg width="26" height="26" viewBox="0 0 24 24"><path d="M3 2l7.5 19 2.7-7.8L21 10.5z" fill="#1a73e8" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Solvra AI</span></div></div>
+      </aside>
     </div>`;
 
   const aiRoot = $('#aiRoot', root), sideEl = $('#aiChats', root), msgsEl = $('#aiMsgs', root), scrollEl = $('#aiScroll', root);
@@ -7730,7 +8050,7 @@ function mountAI(root, tools) {
         const c = msg.calls[j], d = naDescribe(c.tool, c.args);
         Object.assign(c, { app: d.app, icon: d.icon, title: d.title, write: d.write });
         if (!naKnown(c.tool)) { c.status = 'err'; c.out = 'Not an available action'; results.push({ tool: c.tool, ok: false, error: 'Unknown tool. Use only the tools listed.' }); renderMsgs(); continue; }
-        if (d.write && cfg.apps.ask && !chat.autoAllow) {
+        if ((d.write || NA_ASK.has(c.tool)) && cfg.apps.ask && !chat.autoAllow) {
           c.status = 'ask'; renderMsgs();
           const v = await askUser(chat, mi, j, sig);
           if (sig.aborted) throw new DOMException('Aborted', 'AbortError');
@@ -7740,6 +8060,7 @@ function mountAI(root, tools) {
         c.status = 'wait'; renderMsgs();
         const r = await naExec(c.tool, c.args, { signal: sig });
         c.status = r.ok ? 'ok' : 'err'; c.out = r.ok ? (r.out || 'Done') : r.error; if (r.img) c.img = r.img; if (r.open) c.open = r.open;
+        if (r.ok && c.write && !/^(pc|screen)\./.test(c.tool)) AI_WS.refresh && AI_WS.refresh();
         results.push({ tool: c.tool, ok: r.ok, data: r.data, error: r.error });
         saveChats(); renderMsgs();
       }
@@ -7879,6 +8200,103 @@ function mountAI(root, tools) {
   };
   $('#aiSideToggle', tools).onclick = () => aiRoot.classList.toggle('side-open');
   $('#aiSettings', tools).onclick = () => openSettings();
+  $('#aiFiles', tools).onclick = () => openFiles();
+  {
+    const wsEl = $('#aiWs', root), wsFrame = $('#aiWsFrame', root);
+    let wsApp = null;
+    AI_WS.frame = wsFrame; AI_WS.ptr = $('#aiPtr', root); AI_WS.map.clear();
+    AI_WS.hide = () => { aiRoot.classList.remove('ws-open'); wsApp = null; try { wsFrame.src = 'about:blank'; } catch {} };
+    AI_WS.refresh = () => { if (wsApp && aiRoot.classList.contains('ws-open')) { try { wsFrame.contentWindow.location.reload(); } catch {} } };
+    AI_WS.show = appId => new Promise((res, rej) => {
+      const app = APPS.find(x => x.id === appId); if (!app) return rej(new Error('no app'));
+      aiRoot.classList.add('ws-open'); aiRoot.classList.remove('side-open'); $('#aiWsTitle', root).textContent = app.name; wsApp = app.id;
+      const base = location.href.split('#')[0], url = base + '#/' + app.id;
+      let done = false; const fin = () => { if (done) return; done = true; wsFrame.onload = null; let ok = false; try { ok = !!wsFrame.contentDocument; } catch {} ok ? res() : rej(new Error('blocked')); };
+      let same = false; try { same = wsFrame.contentWindow.name === 'spageti-ws' && wsFrame.contentWindow.location.href.split('#')[0] === base; } catch {}
+      if (same) { wsFrame.contentWindow.location.hash = '#/' + app.id; setTimeout(fin, 700); }
+      else { wsFrame.onload = () => setTimeout(fin, 600); wsFrame.src = url; setTimeout(fin, 9000); }
+    });
+    $('#aiWsClose', root).onclick = () => AI_WS.hide();
+    $('#aiWsFull', root).onclick = () => { if (wsApp) location.hash = '#/' + wsApp; };
+  }
+  /* Pick text files from a connected folder and attach them by hand (works in every mode, including Free) */
+  function openFolderBrowse() {
+    const picked = new Map();             // path -> { name, fh }
+    let rootSel = null, parts = [];
+    modal('Attach from a connected folder', `<div id="fbCrumb" class="ai-help" style="margin:0 0 8px"></div><div id="fbList" style="max-height:42vh;overflow:auto;margin-bottom:12px"></div>
+      <div class="actions"><button class="btn ghost" data-conn style="margin-right:auto">Computer files…</button><button class="btn ghost" data-x>Cancel</button><button class="btn primary" data-ok>Attach</button></div>`, (back, close) => {
+      const list = $('#fbList', back), crumb = $('#fbCrumb', back);
+      const upd = () => { $('[data-ok]', back).textContent = picked.size ? 'Attach ' + picked.size : 'Attach'; };
+      const show = async () => {
+        const roots = pcFolders();
+        if (!rootSel) {
+          crumb.textContent = 'Choose a folder you connected:';
+          list.innerHTML = roots.length ? roots.map(f => `<button class="btn" style="display:block;width:100%;text-align:left;margin:4px 0" data-root="${esc(f.id)}">📁 ${esc(f.name)}</button>`).join('') : '<div class="rail-empty">No folders connected yet. Press “Computer files…”.</div>';
+          $$('[data-root]', back).forEach(b => b.onclick = () => { rootSel = pcFolders().find(f => f.id === b.dataset.root); parts = []; show(); });
+          return;
+        }
+        crumb.textContent = '📁 ' + rootSel.name + (parts.length ? ' / ' + parts.join(' / ') : '');
+        list.innerHTML = '<div class="ai-help">Opening…</div>';
+        try {
+          const r = await pcResolve(rootSel.name + '/' + parts.join('/'), false), dir = await pcDirAt(r.h, r.parts), dirs = [], files = [];
+          for await (const [name, e] of dir.entries()) { if (e.kind === 'directory') dirs.push(name); else files.push({ name, e }); if (dirs.length + files.length > 500) break; }
+          dirs.sort((a, b) => a.localeCompare(b)); files.sort((a, b) => a.name.localeCompare(b.name));
+          let html = `<button class="btn ghost sm" data-up>⬆ ${parts.length ? 'Up' : 'All folders'}</button>`;
+          html += dirs.map(n => `<button class="btn" style="display:block;width:100%;text-align:left;margin:4px 0" data-dir="${esc(n)}">📁 ${esc(n)}</button>`).join('');
+          html += files.map((f, i) => { const path = rootSel.id + '/' + parts.concat(f.name).join('/'), ok = AI_TEXT_FILE({ name: f.name, mime: '' }) || /\.(py|java|c|h|cpp|cs|go|rs|rb|php|sh|sql|toml|cfg|conf|tex|kt|swift|vue|jsx|tsx|scss)$/i.test(f.name);
+            return `<label class="at-row" ${ok ? '' : 'style="opacity:.45"'}><input type="checkbox" data-f="${i}" ${ok ? '' : 'disabled'} ${picked.has(path) ? 'checked' : ''}><span class="at-src">file</span><span class="t">${esc(f.name)}</span></label>`; }).join('');
+          list.innerHTML = html + (dirs.length + files.length ? '' : '<div class="rail-empty">This folder is empty.</div>') + '<div class="ai-help" style="margin-top:8px">Only plain-text files up to 300 KB can be attached.</div>';
+          $('[data-up]', back).onclick = () => { if (parts.length) parts.pop(); else rootSel = null; show(); };
+          $$('[data-dir]', back).forEach(b => b.onclick = () => { parts.push(b.dataset.dir); show(); });
+          $$('[data-f]', back).forEach(c => c.onchange = () => { const f = files[+c.dataset.f], path = rootSel.id + '/' + parts.concat(f.name).join('/'); if (c.checked) picked.set(path, f); else picked.delete(path); upd(); });
+        } catch (e) { list.innerHTML = '<div class="rail-empty">' + esc((e && e.message) || 'Couldn’t open that folder.') + '</div><button class="btn ghost sm" data-up>⬆ Back</button>'; $('[data-up]', back).onclick = () => { rootSel = null; show(); }; }
+      };
+      $('[data-x]', back).onclick = close;
+      $('[data-conn]', back).onclick = () => { close(); openFiles(); };
+      $('[data-ok]', back).onclick = async () => {
+        let n = 0;
+        for (const [, f] of picked) {
+          try { const file = await f.e.getFile(); if (file.size > 300 * 1024) { toast(f.name + ' is too large (max 300 KB)'); continue; } if (!addAttachment(f.name, await file.text())) break; n++; } catch { toast('Couldn’t read ' + f.name); }
+        }
+        close(); renderChips(); if (n) toast('Attached ' + n + ' file' + (n === 1 ? '' : 's')); inputEl.focus();
+      };
+      upd(); show();
+    });
+  }
+  function openFiles() {
+    const draw = async back => {
+      const list = pcFolders(), rows = [];
+      for (const f of list) {
+        const h = await pcHandle(f.id); let st = 'gone';
+        if (h) st = (await pcPerm(h, f.mode === 'readwrite', false)) ? 'ok' : 'ask';
+        rows.push(`<div class="na-call" style="margin:6px 0"><div class="na-ic">📁</div><div class="na-main"><div class="na-t"><b>${esc(f.name)}</b> · ${f.mode === 'readwrite' ? 'read & write' : 'read only'}</div>
+          <div class="na-o">${st === 'ok' ? 'Allowed' : st === 'ask' ? 'Your browser needs you to allow it again' : 'Needs to be connected again'}</div>
+          <div class="na-btns">${st === 'ask' ? `<button class="btn primary sm" data-allow="${esc(f.id)}">Allow again</button>` : ''}<button class="btn sm" data-del="${esc(f.id)}">Remove</button></div></div></div>`);
+      }
+      $('#pcList', back).innerHTML = rows.join('') || '<p class="ai-help" style="margin:6px 0">No folders connected yet.</p>';
+      $$('[data-allow]', back).forEach(b => b.onclick = async () => { const f = pcFolders().find(x => x.id === b.dataset.allow), h = f && await pcHandle(f.id); if (h) { await pcPerm(h, f.mode === 'readwrite', true); draw(back); } });
+      $$('[data-del]', back).forEach(b => b.onclick = async () => { await pcRemove(b.dataset.del); draw(back); });
+    };
+    modal('Computer files', `<p class="ai-help" style="margin:0 0 10px">Choose a folder on this computer and Solvra AI can look inside it. Your browser asks you to allow it, and Solvra AI sees only that folder — nothing else on your computer. Reading works with Claude, DeepSeek and Kimi (not Free mode).</p>
+      ${pcSupported() ? '' : '<p class="ai-help" style="margin:0 0 10px;color:var(--danger,#c5221f)"><b>This browser can’t open folders.</b> Use Chrome, Edge or another Chromium browser on a computer. Meanwhile, the 📎 button still attaches single files.</p>'}
+      ${cfg.mode === 'free' ? '<p class="ai-help" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--surface-3)"><b>You are in Free mode.</b> The free on-device model can’t look through folders by itself. Use 📎 → “From a connected folder…” to attach files by hand, or switch to Claude, DeepSeek or Kimi at the top.</p>'
+        : !cfg.apps.on ? '<p class="ai-help" style="margin:0 0 10px;padding:8px 10px;border-radius:8px;background:var(--surface-3)"><b>“Let Solvra AI use my other apps” is off</b> in Settings, so it can’t use these folders by itself. Turn it on, or attach files by hand with 📎 → “From a connected folder…”.</p>' : ''}
+      <div id="pcList"></div>
+      <div class="actions" style="justify-content:flex-start;gap:8px;margin-top:10px;flex-wrap:wrap">
+        <button class="btn primary" data-add="r" ${pcSupported() ? '' : 'disabled'}>Connect a folder (read only)</button>
+        <button class="btn" data-add="w" ${pcSupported() ? '' : 'disabled'}>Connect with read &amp; write</button></div>
+      <p class="ai-help" style="margin:12px 0 0">• With “Ask me before it adds, changes or deletes anything” on in Settings, you also approve every file action. ${cfg.apps.ask ? '(It is on.)' : '(It is <b>off</b> right now, so file actions run without asking.)'}<br>
+      • Anything it reads becomes part of the chat, so it is sent to your AI provider. Only connect folders you are happy to share.<br>
+      • It can read plain-text files (notes, code, CSV, JSON…) and, if you allow writing, create or replace text files. It cannot delete or move anything.<br>
+      • The folders stay connected until you remove them. Your browser may ask you to allow them again later.</p>
+      <div class="actions" style="margin-top:12px"><button class="btn primary" data-x>Done</button></div>`, (back, close) => {
+      $('[data-x]', back).onclick = close; draw(back);
+      $$('[data-add]', back).forEach(b => b.onclick = async () => {
+        try { const f = await pcAdd(b.dataset.add === 'w'); toast('Connected “' + f.name + '”'); draw(back); }
+        catch (e) { if (!e || e.name !== 'AbortError') toast((e && e.message) || 'Couldn’t connect that folder.', 5000); }
+      });
+    });
+  }
   $('#aiAttach', root).onclick = () => openAttach();
   $('#aiExport', tools).onclick = () => {
     const chat = activeChat();
@@ -8095,7 +8513,8 @@ function mountAI(root, tools) {
       <div class="fields"><input class="field" id="atSearch" placeholder="Search notes, documents and files…"></div>
       <div id="atList" style="max-height:40vh;overflow:auto;margin-bottom:16px"></div>
       <div class="actions">
-        <button class="btn ghost" data-file style="margin-right:auto">From your computer…</button>
+        <button class="btn ghost" data-file>From your computer…</button>
+        <button class="btn ghost" data-folder style="margin-right:auto">From a connected folder…</button>
         <button class="btn ghost" data-x>Cancel</button>
         <button class="btn primary" data-ok>Attach</button>
       </div>`,
@@ -8122,6 +8541,7 @@ function mountAI(root, tools) {
         }
         close(); renderChips(); inputEl.focus();
       };
+      $('[data-folder]', back).onclick = () => { close(); openFolderBrowse(); };
       $('[data-file]', back).onclick = () => {
         const inp = document.createElement('input');
         inp.type = 'file'; inp.multiple = true; inp.accept = '.txt,.md,.csv,.json,.html,.xml,.yaml,.yml,.js,.ts,.py,.css,.log,text/*,image/*,video/*';
@@ -9356,6 +9776,7 @@ async function spEraseAccountData(h) {
   ks.forEach(k => localStorage.removeItem(k));
   try { await blobs.close(); } catch {}
   await new Promise(res => { try { const r = indexedDB.deleteDatabase(spDbName(h)); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
+  await new Promise(res => { try { const r = indexedDB.deleteDatabase(spDbName(h) + '-fs'); r.onsuccess = r.onerror = r.onblocked = () => res(); } catch { res(); } });
 }
 // copies what is on this device (signed-out space) into the new account, and only removes the originals once every copy is in place
 async function spMoveDeviceData(h) {
