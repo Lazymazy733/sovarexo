@@ -6004,10 +6004,9 @@ function mountCompass(root, tools) {
       </aside>
       <div class="map">
         <iframe id="mapFrame" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.5,51.3,0.3,51.7&layer=mapnik" loading="lazy"></iframe>
-        <div class="map-zoom">
-          <button id="zoomIn" title="Zoom in">+</button>
-          <button id="zoomOut" title="Zoom out">−</button>
-        </div>
+      <div class="map">
+        <iframe id="mapFrame" src="https://openstreetmap.org" loading="lazy"></iframe>
+      </div>
       </div>
     </div>`;
 
@@ -6073,8 +6072,6 @@ const r = await fetch(url);
   });
   $('#mapGo', root).onclick = () => { const q = $('#mapSearch', root).value.trim(); if (q) search(q); };
   $('#mapSearch', root).addEventListener('keydown', e => { if (e.key === 'Enter') { const q = e.target.value.trim(); if (q) search(q); } });
-  $('#zoomIn', root).onclick = () => { if (currentBBox) showMap(currentBBox.lat, currentBBox.lon, Math.max(currentBBox.delta / 2, 0.002)); };
-  $('#zoomOut', root).onclick = () => { if (currentBBox) showMap(currentBBox.lat, currentBBox.lon, Math.min(currentBBox.delta * 2, 5)); };
   $('#myLoc', tools).onclick = () => {
     if (!navigator.geolocation) { toast('Geolocation not supported'); return; }
     navigator.geolocation.getCurrentPosition(
