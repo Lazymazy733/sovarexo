@@ -5987,7 +5987,6 @@ function mountBulletin(root, tools) {
    ========================================================================== */
 function mountCompass(root, tools) {
   let places = [];
-  let currentBBox = null;
 
   tools.innerHTML = `<button class="btn ghost sm" id="myLoc">${I.location} My location</button>`;
 
@@ -5996,28 +5995,26 @@ function mountCompass(root, tools) {
       <aside class="side">
         <div class="search-box">
           <div style="display:flex;gap:8px">
-            <input class="field" id="mapSearch" placeholder="Search a place…">
-            <button class="btn primary" id="mapGo">Go</button>
+            <input class="field" id="mapSearch" placeholder="Search a place…" autocomplete="off">
+            <button class="btn ghost" id="mapClear" title="Clear search">✕</button>
           </div>
         </div>
         <div class="results" id="placeList"></div>
       </aside>
       <div class="map">
         <iframe id="mapFrame" src="https://www.openstreetmap.org/export/embed.html?bbox=-0.5,51.3,0.3,51.7&layer=mapnik" loading="lazy"></iframe>
-      <div class="map">
-        <iframe id="mapFrame" src="https://openstreetmap.org" loading="lazy"></iframe>
-      </div>
       </div>
     </div>`;
 
   const listEl = $('#placeList', root);
   const frame = $('#mapFrame', root);
+  const searchInput = $('#mapSearch', root);
+  let searchTimer = null;
 
   function bboxAround(lat, lon, delta) {
     return [lon - delta, lat - delta, lon + delta, lat + delta].map(n => n.toFixed(5)).join(',');
   }
   function showMap(lat, lon, delta = 0.02, marker = null) {
-    currentBBox = { lat: +lat, lon: +lon, delta };
     const bbox = bboxAround(lat, lon, delta);
     const mk = marker !== null ? `&marker=${marker}` : '';
     frame.src = `https://www.openstreetmap.org/export/embed.html?bbox=${bbox}&layer=mapnik${mk}`;
@@ -6031,7 +6028,7 @@ function mountCompass(root, tools) {
     listEl.innerHTML = `<div class="stats" style="padding:20px;text-align:center"><span class="spinner"></span>Searching…</div>`;
     try {
       const url = 'https://photon.' + 'komoot.io/api/?limit=8&q=' + encodeURIComponent(q);
-const r = await fetch(url);
+      const r = await fetch(url);
       if (!r.ok) throw new Error('Search failed');
       const data = await r.json();
       places = (data.features || []).map((f, idx) => {
@@ -6070,8 +6067,29 @@ const r = await fetch(url);
     const p = places.find(x => String(x.place_id) === el.dataset.id);
     if (p) showPlace(p);
   });
-  $('#mapGo', root).onclick = () => { const q = $('#mapSearch', root).value.trim(); if (q) search(q); };
-  $('#mapSearch', root).addEventListener('keydown', e => { if (e.key === 'Enter') { const q = e.target.value.trim(); if (q) search(q); } });
+
+  searchInput.addEventListener('input', e => {
+    clearTimeout(searchTimer);
+    const q = e.target.value.trim();
+    if (q.length < 3) return;
+    searchTimer = setTimeout(() => search(q), 350);
+  });
+
+  $('#mapClear', root).onclick = () => {
+    clearTimeout(searchTimer);
+    searchInput.value = '';
+    searchInput.focus();
+  };
+
+
+  searchInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      clearTimeout(searchTimer);
+      const q = e.target.value.trim();
+      if (q) search(q);
+    }
+  });
+
   $('#myLoc', tools).onclick = () => {
     if (!navigator.geolocation) { toast('Geolocation not supported'); return; }
     navigator.geolocation.getCurrentPosition(
