@@ -6010,6 +6010,7 @@ function mountCompass(root, tools) {
   const frame = $('#mapFrame', root);
   const searchInput = $('#mapSearch', root);
   let searchTimer = null;
+  let searchSeq = 0;
 
   function bboxAround(lat, lon, delta) {
     return [lon - delta, lat - delta, lon + delta, lat + delta].map(n => n.toFixed(5)).join(',');
@@ -6025,12 +6026,14 @@ function mountCompass(root, tools) {
   }
 
   async function search(q) {
+    const mySeq = ++searchSeq;
     listEl.innerHTML = `<div class="stats" style="padding:20px;text-align:center"><span class="spinner"></span>Searching…</div>`;
     try {
       const url = 'https://photon.' + 'komoot.io/api/?limit=8&q=' + encodeURIComponent(q);
       const r = await fetch(url);
       if (!r.ok) throw new Error('Search failed');
       const data = await r.json();
+      if (mySeq !== searchSeq) return;
       places = (data.features || []).map((f, idx) => {
         const props = f.properties || {};
         const name = props.name || props.street || props.city || q;
@@ -6038,7 +6041,7 @@ function mountCompass(root, tools) {
           .filter(Boolean)
           .join(', ');
         return {
-          place_id: props.osm_id || idx + 1,
+          place_id: (props.osm_id || 'p') + '-' + idx,
           lat: f.geometry.coordinates[1],
           lon: f.geometry.coordinates[0],
           display_name: subtitle || name
@@ -6057,6 +6060,7 @@ function mountCompass(root, tools) {
         </div>`).join('');
       showPlace(places[0]);
     } catch {
+      if (mySeq !== searchSeq) return;
       listEl.innerHTML = `<div class="empty-state" style="padding:20px"><p>Couldn't search places.</p></div>`;
     }
   }
@@ -6318,7 +6322,7 @@ const FREE_MODELS = [
    export_solvra_onnx.py, then put the Hugging Face repo name between the quotes below, e.g. 'yourname/solvra-onnx'.
    (Until a repo name is set, Solvra is hidden from the model list.) */
 const SOLVRA_REPO = 'lazymazy733/solvra-onnx';
-const SOLVRA_NAME = 'Solvra 1.4';
+const SOLVRA_NAME = 'Solvra 1.4 Flash';
 const solvraRepo = () => String(window.SPAGETI_SOLVRA_REPO || SOLVRA_REPO || '').trim().replace(/^https?:\/\/huggingface\.co\//, '').replace(/\/+$/, '');
 const cpuOnly = id => id === 'Solvra';          // Solvra only ships in the processor format, even on computers that have a graphics card
 if (solvraRepo()) FREE_MODELS.unshift({ id: 'Solvra', name: SOLVRA_NAME, note: 'Solvra, made for Sovarexo · downloads once, then works offline · uses your graphics card when it can, otherwise your processor (slow)' });
