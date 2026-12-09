@@ -6787,6 +6787,68 @@ const oaiName = tag => {
   return ((P.models.find(x => x.id === m[2]) || {}).name) || (P.name + ' · ' + m[2]);
 };
 const AI_RENAME = ' The app is called Sovarexo (it used to be called Spageti): if you or the user mention Spageti, that means Sovarexo, and you should say Sovarexo.';
+/* ---------- Solvra AI memory ----------
+   Facts you ask it to remember ("remember that my name is Sam", "forget my name") live only in this browser and are sent
+   along with every message, so every mode can use them. Same four ideas as a simple key/value store:
+   remember, recall, forget, get all. You can also see and edit them in Solvra AI settings. */
+const MEM_KEY = 'ai:memories', MEM_MAX = 60;
+const memOn = () => store.get('ai:memOn', true) !== false;
+const memGetAll = () => { const m = store.get(MEM_KEY, {}); return m && typeof m === 'object' && !Array.isArray(m) ? m : {}; };
+const memSet = m => store.set(MEM_KEY, m);
+const memClean = (t, n) => String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, n);
+const memIsNote = k => /^note \d+$/.test(k);
+function memRemember(key, value) {
+  key = memClean(key, 60); value = memClean(value, 300);
+  if (!key || !value) return false;
+  const m = memGetAll();
+  if (!(key in m) && Object.keys(m).length >= MEM_MAX) return false;
+  m[key] = value;
+return memSet(m) !== false;
+}
+const memRecall = key => { const v = memGetAll()[memClean(key, 60)]; return v == null ? null : v; };
+function memForget(key) { const m = memGetAll(); key = memClean(key, 60); if (!(key in m)) return false; delete m[key]; memSet(m); return true; }
+const memClear = () => memSet({});
+// the text added to the AI's instructions (empty when memory is off or empty); kept short for small on-device models
+function memText() {
+  if (!memOn()) return '';
+  const e = Object.entries(memGetAll());
+  if (!e.length) return '';
+  let out = '';
+  for (const [k, v] of e) { const line = '- ' + (memIsNote(k) ? v : k + ': ' + v) + '\n'; if ((out + line).length > 1200) break; out += line; }
+  return out ? "\n\nThings the user asked you to remember (use them when they help; don't bring them up otherwise):\n" + out.trimEnd() : '';
+}
+// Looks at a message the user is sending. Returns a short notice ('' if it was not a memory command); the message still goes to the AI.
+function memHandle(text) {
+  if (!memOn()) return '';
+  text = String(text || '').trim();
+  if (text.length > 400) return '';
+  let m;
+  if ((m = /^(?:please\s+)?forget\s+(?:everything|all)(?:\s+(?:that\s+)?(?:you\s+)?(?:know|remember))?\s*[.!]*$/i.exec(text))) {
+    const n = Object.keys(memGetAll()).length; memClear(); return n ? 'Memory cleared' : '';
+  }
+  if ((m = /^(?:please\s+)?forget\s+(?:that\s+|about\s+|my\s+)?(.{3,80}?)\s*[.!]*$/i.exec(text))) {
+    const term = m[1].trim(), re = new RegExp('\\b' + term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i');
+    const all = memGetAll(); let n = 0;
+    for (const [k, v] of Object.entries(all)) if (re.test(k) || re.test(v)) { delete all[k]; n++; }
+    if (n) { memSet(all); return 'Forgot ' + n + (n === 1 ? ' thing' : ' things'); }
+    return '';
+  }
+  if ((m = /^(?:please\s+)?remember(?:\s*:\s*|\s+that\s+)(.{2,300}?)\s*[.!]*$/is.exec(text)) ||
+      (m = /^(?:please\s+)?remember\s+((?:my|i|i'm|i’m|i'd|i’d|i've|i’ve)\s.{2,300}?)\s*[.!]*$/is.exec(text))) {
+    const fact = memClean(m[1], 300);
+    const kv = /^(?:that\s+)?my\s+(.{1,40}?)\s+(?:is|are)\s+(.+)$/i.exec(fact);
+    let ok;
+    if (kv) ok = memRemember("user's " + kv[1].trim().toLowerCase(), kv[2]);
+    else {
+      const all = memGetAll();
+      if (Object.values(all).some(v => v.toLowerCase() === fact.toLowerCase())) return 'Already remembered';
+      let i = 1; while (('note ' + i) in all) i++;
+      ok = memRemember('note ' + i, fact);
+    }
+    return ok ? 'Remembered' : 'Memory is full — remove something in Solvra AI settings';
+  }
+  return '';
+}
 function aiSystemPrompt(custom, freeBase, maxTok, via, unlimited, apps) {
   if (freeBase) {
     let f = "You are Solvra AI, a free assistant built into Sovarexo, a suite of small browser apps. You run privately on the user's own device using an open-source language model (" + freeBase + '). ' +
@@ -6796,7 +6858,7 @@ function aiSystemPrompt(custom, freeBase, maxTok, via, unlimited, apps) {
     if (maxTok && maxTok <= 256) f += ' Keep every reply under about 120 words and finish your last sentence.';
     else if (maxTok && maxTok <= 512) f += ' Keep every reply under about 250 words and finish your last sentence.';
     if (custom && custom.trim()) f += "\n\nThe user's custom instructions:\n" + custom.trim();
-    return f;
+    return f + memText();
   }
   let s = 'You are Solvra AI, an assistant built into Sovarexo, a suite of small browser apps (notes, documents, files, calendar and more). ' +
     'You are powered by Claude, made by Anthropic. Be clear, accurate and concise, and use Markdown formatting when it helps. ' +
@@ -6808,7 +6870,7 @@ function aiSystemPrompt(custom, freeBase, maxTok, via, unlimited, apps) {
   if (unlimited) s += ' Your replies have no length limit: write as much as the task needs, and never cut an answer short or abbreviate it just to be brief.';
   if (apps) s = s.replace(', but you cannot open, edit or search their other Sovarexo data yourself. ', '. ').replace('You cannot open, edit or search their other Sovarexo data yourself. ', '') + naPrompt();
   if (custom && custom.trim()) s += "\n\nThe user's custom instructions:\n" + custom.trim();
-  return s;
+  return s + memText();
 }
 async function aiHttpError(res) {
   let type = '', message = '';
@@ -8098,7 +8160,7 @@ function mountAI(root, tools) {
     try { await readAudio(history, p => { if (liveMsg === msg) { msg.status = p; paint(); } }); await readPictures(history, p => { if (liveMsg === msg) { msg.status = p; paint(); } }); } catch (e) { e.freeMode = true; throw e; }
     const apiMsgs = trimForFree(await toApi(history, 'text'));
     // Solvra is trained with its own instructions; the long Solvra AI prompt would only confuse a small model
-    const sysText = cpuOnly(base) ? [await solvraSystem(), (cfg.system || '').trim()].filter(Boolean).join('\n\n') : aiSystemPrompt(cfg.system, freeName(base), cfg.freeMax ? freeCap(base) : null, null, !cfg.freeMax);
+    const sysText = cpuOnly(base) ? [await solvraSystem(), (cfg.system || '').trim(), memText().trim()].filter(Boolean).join('\n\n') : aiSystemPrompt(cfg.system, freeName(base), cfg.freeMax ? freeCap(base) : null, null, !cfg.freeMax);
     let engine = await load(false);
     renderModelSel();
     if (engine.gpuWhy && !freeAI.gpuTold) { freeAI.gpuTold = true; toast('Solvra could not use your graphics card, so it runs on your processor (slower). Reason: ' + engine.gpuWhy, 12000); }
@@ -8421,6 +8483,7 @@ function mountAI(root, tools) {
       await makeImage(chat); return;
     }
     if (needsKey()) { toast('Add your API key first, or switch to Free mode'); openSettings(); return; }
+    if (!pending.length) { const note = memHandle(text); if (note) toast(note); }
     let chat = activeChat();
     if (!chat) {
       chat = { id: uid(), title: 'New chat', messages: [], created: Date.now(), updated: Date.now() };
@@ -8919,6 +8982,11 @@ function mountAI(root, tools) {
           <p class="ai-help" style="margin:6px 0 0">Works with Claude, DeepSeek and Kimi (not Free mode). It can read and search Memo, Quill, Errand, Almanac, Rolodex, Courier, Vault, Ledger, Deck and more. Whatever it reads becomes part of your chat, so it is sent to your AI provider.</p></div>
         <div><label>Custom instructions (optional, used in every mode)</label>
           <textarea class="field" id="sSys" rows="4" placeholder="e.g. Answer in British English. Keep replies short.">${esc(cfg.system)}</textarea></div>
+        <div id="sMemBox"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sMemOn" ${memOn() ? 'checked' : ''}> Let Solvra AI remember things I ask it to</label>
+          <p class="ai-help" style="margin:6px 0">In a chat, say “remember that my name is Sam” or “forget my name”. Memories stay in this browser and are sent with your messages, in every mode. Changes to the list below are saved straight away.</p>
+          <div id="sMemList"></div>
+          <div style="display:flex;gap:8px;margin-top:6px"><input class="field" id="sMemK" placeholder="Label (optional, e.g. my name)" style="flex:1;min-width:0" autocomplete="off"><input class="field" id="sMemV" placeholder="What to remember" style="flex:2;min-width:0" autocomplete="off"><button class="btn" id="sMemAdd" type="button">Add</button></div>
+          <button class="btn ghost danger sm" id="sMemClear" type="button" style="margin-top:8px">Forget everything</button></div>
       </div>
       <p class="ai-help" id="sStatus" style="min-height:18px"></p>
       <div class="actions">
@@ -8982,7 +9050,25 @@ function mountAI(root, tools) {
           status.textContent = '✓ Key works' + (found.length ? ` — ${found.length} model${found.length === 1 ? '' : 's'} available.` : '.');
         } catch (e) { found = null; status.textContent = '✗ ' + aiFriendly(e); }
       };
+      const memPaint = () => {
+        const e = Object.entries(memGetAll());
+        $('#sMemList', back).innerHTML = e.length ? e.map(([k, v]) => `<div style="display:flex;gap:8px;align-items:center;margin:4px 0"><span style="flex:1;min-width:0;overflow-wrap:anywhere;font-size:13px">${memIsNote(k) ? '' : '<b>' + esc(k) + ':</b> '}${esc(v)}</span><button class="btn ghost sm" type="button" data-memdel="${esc(k)}" title="Forget this">✕</button></div>`).join('') : '<p class="ai-help" style="margin:4px 0">Nothing remembered yet.</p>';
+      };
+      memPaint();
+      $('#sMemList', back).onclick = ev => { const b = ev.target.closest('[data-memdel]'); if (b) { memForget(b.dataset.memdel); memPaint(); } };
+      const memAdd = () => {
+        const kEl = $('#sMemK', back), vEl = $('#sMemV', back), v = vEl.value.trim();
+        if (!v) { vEl.focus(); return; }
+        let k = kEl.value.trim();
+        if (!k) { const all = memGetAll(); let i = 1; while (('note ' + i) in all) i++; k = 'note ' + i; }
+        if (!memRemember(k, v)) { toast('Memory is full — remove something first'); return; }
+        kEl.value = ''; vEl.value = ''; memPaint();
+      };
+      $('#sMemAdd', back).onclick = memAdd;
+      $('#sMemV', back).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); memAdd(); } });
+      $('#sMemClear', back).onclick = () => { if (Object.keys(memGetAll()).length && confirm('Forget everything Solvra AI has remembered?')) { memClear(); memPaint(); } };
       $('[data-ok]', back).onclick = () => {
+        store.set('ai:memOn', $('#sMemOn', back).checked);
         cfg.mode = modeEl.value;
         cfg.localModel = $('#sFreeModel', back).value || cfg.localModel;
         { const n = parseInt($('#sFreeMax', back).value, 10); cfg.freeMax = Number.isNaN(n) ? 0 : n; }
