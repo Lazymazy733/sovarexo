@@ -762,6 +762,129 @@ mark{background:transparent;color:inherit;font-weight:700}
   .ai.side-open .ai-side{transform:none}
 }
 
+
+/* ---- Solvra AI: the full-screen three-column look ---- */
+body.ai-full .shell-bar,body.ai-full .app-header{display:none!important}
+.ai.sv{--sv:#6d3df2;--sv-2:#8b5cf6;--sv-soft:#f1ebff;--sv-ink:#4c1fc4;--sv-side:#f9fafc;--sv-line:#e6e8ef;--sv-card:#fff;--sv-green-bg:#f1fbe3;--sv-green-bd:#d4ecaa;--sv-green-tx:#3b6a0f;
+  grid-template-columns:272px minmax(0,1fr) 272px;grid-template-rows:auto minmax(0,1fr);background:var(--bg)}
+[data-theme=dark] .sv-upgrade,[data-theme=dark] .sv-upbtn,[data-theme=dark] .sv-send:not(.danger){color:#1b1035}
+[data-theme=dark] .ai.sv{--sv:#9b7bff;--sv-2:#b39bff;--sv-soft:#2f2852;--sv-ink:#e0d6ff;--sv-side:#242528;--sv-line:#3a3b40;--sv-card:#2a2b2f;--sv-green-bg:#27341a;--sv-green-bd:#425a26;--sv-green-tx:#b7e07a}
+.ai.sv.ws-open{grid-template-columns:272px minmax(0,1fr) minmax(360px,46%)}
+.ai.sv.ws-open .sv-right{display:none}
+.sv-title{grid-area:1/1/2/4;display:flex;align-items:center;gap:4px;height:58px;padding:0 14px 0 22px;border-bottom:1px solid var(--sv-line);background:var(--bg)}
+.sv-brand{font-size:23px;font-weight:700;letter-spacing:-.01em;margin-right:auto}
+.sv-title .icon-btn{width:38px;height:38px;border-radius:10px;color:var(--muted)}
+.sv-title .icon-btn svg{width:20px;height:20px}
+.sv-menu,.sv-gear{display:none!important}
+.ai.sv .ai-side{grid-area:2/1;background:var(--sv-side);border-right:1px solid var(--sv-line);padding:16px 14px;gap:6px;overflow:auto}
+.ai.sv .ai-main{grid-area:2/2;background:var(--bg)}
+.ai.sv .ai-ws{grid-area:2/3}
+.sv-right{grid-area:2/3;display:flex;flex-direction:column;min-height:0;background:var(--sv-side);border-left:1px solid var(--sv-line)}
+.sv svg.i{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sv-create{display:flex;align-items:center;justify-content:center;gap:10px;height:46px;border:1px solid var(--sv-line);border-radius:10px;background:var(--sv-card);color:var(--text);font:600 15px/1 inherit;cursor:pointer;box-shadow:0 1px 2px rgba(20,20,40,.06);margin-bottom:12px}
+.sv-create:hover{border-color:var(--sv);box-shadow:0 2px 8px rgba(109,61,242,.15)}
+.sv-nav{display:flex;align-items:center;gap:12px;width:100%;min-height:38px;padding:6px 10px;border:0;border-radius:9px;background:transparent;color:var(--text);font:500 15px/1.2 inherit;cursor:pointer;text-align:left}
+.sv-nav:hover{background:var(--hover)}
+.sv-nav .sp{flex:1}
+.sv-nav .chev{transition:transform .15s;color:var(--muted)}
+.sv-nav.closed .chev{transform:rotate(-90deg)}
+.sv-nav .plus{width:26px;height:26px;border-radius:7px;display:grid;place-items:center;color:var(--muted)}
+.sv-nav .plus:hover{background:var(--hover);color:var(--sv)}
+.ai.sv .ai-chats{flex:none;max-height:34vh;overflow:auto;padding:0 0 4px 6px}
+.ai.sv .ai-chats.closed{display:none}
+.ai.sv .ai-chats .rail-empty{display:none}
+.ai.sv .ai-chat.active{background:var(--sv-soft);color:var(--sv-ink)}
+.sv-upgrade{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:14px;padding:13px 14px;border:0;border-radius:10px;background:var(--sv);color:#fff;font:600 15px/1.3 inherit;cursor:pointer;text-align:left}
+.sv-upgrade:hover{filter:brightness(1.08)}
+.sv-plans{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px;height:42px;border:1px solid var(--sv-green-bd);border-radius:10px;background:var(--sv-green-bg);color:var(--sv-green-tx);font:600 14.5px/1 inherit;cursor:pointer}
+.sv-plans:hover{filter:brightness(.97)}
+.ai.sv .ai-top{display:none}
+.ai.sv .ai-top.pop{display:flex;flex-direction:column;align-items:stretch;gap:8px;position:absolute;z-index:30;width:min(360px,92vw);padding:14px;border:1px solid var(--sv-line);border-radius:14px;background:var(--sv-card);box-shadow:var(--shadow-3)}
+.ai.sv .ai-top.pop select{max-width:none!important;width:100%}
+.ai.sv .ai-scroll{padding:22px 24px}
+.ai.sv .ai-composer{max-width:760px;padding:10px 20px 14px}
+.sv-card{border:1px solid var(--sv-line);border-radius:16px;background:var(--sv-card);box-shadow:0 2px 10px rgba(20,20,50,.06);overflow:hidden;transition:box-shadow .15s,border-color .15s}
+.sv-card:focus-within{border-color:var(--sv);box-shadow:0 0 0 3px rgba(109,61,242,.14)}
+.sv-greet{display:none;padding:22px 24px 20px;text-align:center;font-size:30px;font-weight:700;letter-spacing:-.015em;line-height:1.2;border-bottom:1px solid var(--sv-line)}
+.ai.sv .ai-box{border:0;border-radius:0;padding:10px 12px 10px 8px;gap:4px;align-items:center;background:transparent}
+.ai.sv .ai-box:focus-within{box-shadow:none}
+.ai.sv .ai-box textarea{font-size:17px;padding:8px 6px}
+.ai.sv .ai-box .icon-btn{width:36px;height:36px;color:var(--muted);flex:none}
+.ai.sv .ai-box .icon-btn:hover{background:var(--hover);color:var(--sv)}
+.ai.sv .ai-box .icon-btn.on{color:#fff;background:#ea4335;animation:svPulse 1.2s infinite}
+@keyframes svPulse{50%{opacity:.6}}
+.sv-at{font-size:19px;font-weight:600}
+.sv-send{flex:none;width:38px;height:38px;border-radius:50%;border:0;background:var(--sv);color:#fff;font-size:20px;line-height:1;cursor:pointer;display:grid;place-items:center}
+.sv-send:hover{filter:brightness(1.1)}
+.sv-send.danger{background:#ea4335}
+.sv-modelrow{display:flex;justify-content:flex-end;margin-top:10px}
+.sv-chip{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:6px 12px;border:1px solid var(--sv-line);border-radius:9px;background:var(--sv-side);color:var(--text);font:500 14px/1.2 inherit;cursor:pointer}
+.sv-chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sv-chip:hover{border-color:var(--sv)}
+.ai.sv .ai-foot{margin-top:6px}
+.ai-main.empty{justify-content:center;padding-bottom:4vh}
+.ai-main.empty .ai-scroll{order:2;flex:none;overflow:visible;padding-top:26px}
+.ai-main.empty .ai-composer{order:1;padding-bottom:0}
+.ai-main.empty .sv-greet{display:block}
+.ai-main.empty .ai-foot{display:none}
+.ai-main.empty .ai-msgs{max-width:660px}
+.ai.sv .ai-msg.user .bubble{background:var(--sv-soft);color:var(--text)}
+.sv-tips{border:1px solid var(--sv-line);border-radius:14px;background:var(--sv-card);overflow:hidden;box-shadow:0 2px 10px rgba(20,20,50,.05)}
+.sv-tabs{display:flex;flex-wrap:wrap;gap:8px;padding:12px 14px;border-bottom:1px solid var(--sv-line)}
+.sv-tab{padding:7px 14px;border:1px solid var(--sv-line);border-radius:999px;background:var(--sv-side);color:var(--text);font:500 14px/1.2 inherit;cursor:pointer}
+.sv-tab:hover{border-color:var(--sv)}
+.sv-tab[data-svtab=sim]{background:#f3ecff;color:#5b21b6;border-color:#e3d5fb}
+.sv-tab[data-svtab=tips]{background:#f1fbe3;color:#3b6a0f;border-color:#d4ecaa}
+[data-theme=dark] .sv-tab[data-svtab=sim]{background:#2f2852;color:#e0d6ff;border-color:#4a3f7a}
+[data-theme=dark] .sv-tab[data-svtab=tips]{background:#27341a;color:#b7e07a;border-color:#425a26}
+.sv-tab.on{box-shadow:0 0 0 2px var(--sv) inset}
+.sv-list{list-style:none;margin:0;padding:0}
+.sv-list li{display:flex;align-items:center;gap:14px;padding:15px 18px;border-top:1px solid var(--sv-line);font-size:16px;cursor:default}
+.sv-list li:first-child{border-top:0}
+.sv-list li[data-suggest],.sv-list li[data-suggest-attach]{cursor:pointer}
+.sv-list li[data-suggest]:hover,.sv-list li[data-suggest-attach]:hover{background:var(--hover)}
+.sv-list .n{flex:none;width:28px;height:28px;border-radius:50%;background:#1f2937;color:#fff;display:grid;place-items:center;font-size:13px;font-weight:600}
+[data-theme=dark] .sv-list .n{background:#e8eaed;color:#1f1f1f}
+.sv-list code{font-size:.9em}
+.sv-apps{flex:1;min-height:0;overflow:auto;padding:14px 12px}
+.sv-apps h4{margin:2px 8px 8px;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);font-weight:600}
+.sv-app{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border:0;border-radius:9px;background:transparent;color:var(--text);font:500 14px/1.2 inherit;cursor:pointer;text-align:left}
+.sv-app:hover{background:var(--hover)}
+.sv-app .dot{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.sv-app .dot svg{width:15px;height:15px}
+.sv-app small{display:block;color:var(--muted);font-weight:400;font-size:12px;margin-top:2px}
+.sv-rows{border-top:1px solid var(--sv-line)}
+.sv-row{display:flex;align-items:center;gap:12px;width:100%;height:46px;padding:0 20px;border:0;border-bottom:1px solid var(--sv-line);background:transparent;color:var(--text);font:500 15px/1 inherit;cursor:pointer;text-align:left}
+.sv-row:hover{background:var(--hover)}
+.sv-row.on{background:var(--surface-3)}
+.sv-row.static{cursor:default}
+.sv-soon{margin-left:2px;padding:3px 9px;border-radius:999px;background:var(--sv-green-bg);color:var(--sv-green-tx);font-size:12.5px;font-weight:500}
+.sv-user{display:flex;align-items:center;gap:12px;padding:14px 20px 6px}
+.sv-av{width:30px;height:30px;border-radius:50%;background:var(--surface-3);color:var(--muted);display:grid;place-items:center;overflow:hidden;font-weight:600;font-size:13px;flex:none}
+.sv-av img{width:100%;height:100%;object-fit:cover;display:block}
+.sv-upbtn{margin:8px 16px 16px;height:44px;border:0;border-radius:10px;background:var(--sv);color:#fff;font:600 15px/1 inherit;cursor:pointer}
+.sv-upbtn:hover{filter:brightness(1.1)}
+@media (max-width:1100px){
+  .ai.sv{grid-template-columns:272px minmax(0,1fr)}
+  .ai.sv.ws-open{grid-template-columns:272px minmax(0,1fr)}
+  .sv-right{display:none}
+  .sv-gear{display:inline-grid!important}
+  .ai.sv .ai-ws{grid-area:2/2;position:absolute;inset:auto 0 0 0;height:64%;z-index:25;box-shadow:0 -6px 24px rgba(0,0,0,.25)}
+}
+@media (max-width:800px){
+  .ai.sv{grid-template-columns:1fr}
+  .ai.sv.ws-open{grid-template-columns:1fr}
+  .sv-menu{display:inline-grid!important}
+  .sv-title{padding-left:12px}
+  .ai.sv .ai-side{position:absolute;top:58px;left:0;bottom:0;width:min(300px,86vw);z-index:20;transform:translateX(-102%);transition:transform .2s;box-shadow:var(--shadow-3);grid-area:auto}
+  .ai.sv.side-open .ai-side{transform:none}
+  .ai.sv .ai-main{grid-area:2/1}
+  .sv-greet{font-size:24px;padding:18px 16px}
+  .ai.sv .ai-scroll{padding:16px 12px}
+  .ai.sv .ai-composer{padding:8px 12px 12px}
+  .sv-list li{font-size:15px;padding:13px 14px}
+}
+
 /* ---- Forge ---- */
 .forge{width:100%;max-width:1100px;margin:0 auto;padding:20px 20px 48px}
 .app-body:has(>.forge){overflow-y:auto}
@@ -1726,10 +1849,17 @@ mark{background:transparent;color:inherit;font-weight:700}
         
         const avatarText = document.getElementById('userAvatarText');
         if (user.picture) {
-            avatarText.innerHTML = `<img src="${user.picture}" alt="Avatar" referrerpolicy="no-referrer" style="width:100%;height:100%;object-fit:cover;">`;
-        } else {
-            avatarText.textContent = user.name.charAt(0).toUpperCase();
-        }
+    const img = document.createElement('img');
+    img.src = user.picture;
+    img.alt = 'Avatar';
+    img.referrerPolicy = 'no-referrer';
+    img.onerror = () => {
+        avatarText.textContent = user.name.charAt(0).toUpperCase();
+    };
+    avatarText.replaceChildren(img);
+} else {
+    avatarText.textContent = user.name.charAt(0).toUpperCase();
+}
         
         const dropdownAvatar = document.getElementById('dropdownAvatar');
         if (user.picture) {
@@ -6453,6 +6583,18 @@ function cpuLoadLib() {
 }
 async function freeLoadCpu(baseId, onProgress) {
   const lib = await cpuLoadLib();
+
+// Configure the ONNX WebAssembly backend
+const wasm = lib.env?.backends?.onnx?.wasm;
+
+if (wasm) {
+  wasm.numThreads = Math.min(6, navigator.hardwareConcurrency || 6);
+  wasm.simd = true;
+  console.log("Solvra WASM threads:", wasm.numThreads);
+} else {
+  console.warn("Solvra: WASM configuration unavailable.");
+}
+if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)) console.info('Solvra: this page is not cross-origin isolated, so the browser will really use 1 thread (6 were requested).');
   const files = {};
   let curDev = 'wasm';
   const progress = ev => {
@@ -6802,8 +6944,7 @@ function memRemember(key, value) {
   if (!key || !value) return false;
   const m = memGetAll();
   if (!(key in m) && Object.keys(m).length >= MEM_MAX) return false;
-  m[key] = value;
-return memSet(m) !== false;
+  m[key] = value; memSet(m); return true;
 }
 const memRecall = key => { const v = memGetAll()[memClean(key, 60)]; return v == null ? null : v; };
 function memForget(key) { const m = memGetAll(); key = memClean(key, 60); if (!(key in m)) return false; delete m[key]; memSet(m); return true; }
@@ -6816,6 +6957,23 @@ function memText() {
   let out = '';
   for (const [k, v] of e) { const line = '- ' + (memIsNote(k) ? v : k + ': ' + v) + '\n'; if ((out + line).length > 1200) break; out += line; }
   return out ? "\n\nThings the user asked you to remember (use them when they help; don't bring them up otherwise):\n" + out.trimEnd() : '';
+}
+// One-time heads-up the first time a memory is saved while a cloud mode is selected (reset from Solvra AI settings).
+function memProvider() {
+  const c = aiQuickCfg();
+  if (c.mode === 'free') return '';
+  if (OAI_PROVIDERS[c.mode]) return (c.mode === 'custom' && c.oai.custom && c.oai.custom.name) || OAI_PROVIDERS[c.mode].name;
+  return 'Anthropic (Claude)';
+}
+function memCloudNotice() {
+  if (!memOn() || store.get('ai:memCloudAck', false) || document.querySelector('[data-mem-notice]')) return;
+  const who = memProvider();
+  if (!who) return;
+  modal('Your memories go to the AI provider', `<div data-mem-notice>
+      <p style="margin:0 0 10px;color:var(--muted);font-size:14px;line-height:1.6">You are using <b>${esc(who)}</b>, so your memories are sent to ${esc(who)} along with your messages. They are saved in this browser, but the provider receives them every time. Don't save anything you wouldn't want it to see.</p>
+      <p style="margin:0 0 20px;color:var(--muted);font-size:14px;line-height:1.6">Free mode keeps them on this device. You can review or delete memories any time in Solvra AI settings.</p>
+      <div class="actions"><button class="btn primary" data-ok>Got it</button></div></div>`,
+    (back, close) => { $('[data-ok]', back).onclick = () => { try { store.set('ai:memCloudAck', true); } catch {} close(); }; });
 }
 // Looks at a message the user is sending. Returns a short notice ('' if it was not a memory command); the message still goes to the AI.
 function memHandle(text) {
@@ -6848,6 +7006,65 @@ function memHandle(text) {
     return ok ? 'Remembered' : 'Memory is full — remove something in Solvra AI settings';
   }
   return '';
+}
+/* ---------- Web access for Free mode ----------
+   A small on-device model cannot run a search itself, so Sovarexo does it: when a message asks for fresh information
+   (or starts with /web, or contains a web address) the key words go to a search service through the same relays the
+   Search app uses, the top pages are read through Jina Reader, and a short digest is handed to the model with the
+   question. The replies list their sources. It can be turned off in Solvra AI settings. */
+function aiWebWanted(text) {
+  const t = String(text || '').trim();
+  if (!t || t.length > 600) return null;
+  let m = /^\/(?:web|search)\s+([\s\S]+)$/i.exec(t);
+  if (m) return { query: m[1].trim().slice(0, 200), urls: [], text: m[1].trim() };
+  const urls = (t.match(/https?:\/\/[^\s<>"')\]]+/g) || []).slice(0, 2);
+  if (urls.length) return { query: '', urls, text: t };
+  if (/\b(search(?:\s+(?:the\s+)?(?:web|internet|online))?|look\s*up|google|latest|breaking|news|weather|forecast|scores?|price\s+of|exchange\s+rate|stock\s+price|release\s+date|right\s+now|this\s+(?:week|month)|who\s+won)\b/i.test(t)) {
+    const q = t.replace(/^(?:please\s+)?(?:can\s+you\s+)?(?:search(?:\s+(?:the\s+)?(?:web|internet|online))?(?:\s+for)?|look\s*up|google)\s+/i, '').replace(/[?!]+$/, '').trim();
+    return { query: q.slice(0, 200), urls: [], text: t };
+  }
+  return null;
+}
+function aiPageText(md, max) {
+  const body = String(md || '').replace(/^[\s\S]*?Markdown Content:\s*/i, '').replace(/!\[[^\]]*\]\([^)]*\)/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/https?:\/\/\S+/g, ' ');
+  const lines = body.split(/\n+/).map(l => l.replace(/^\s*(#{1,6}|[-*+>]|\d+\.)\s+/, '').replace(/[*_`|]+/g, ' ').replace(/\s+/g, ' ').trim());
+  const prose = lines.filter(l => l.length >= 50 && !/^(cookie|accept|sign (in|up)|subscribe|skip to|log in|menu|privacy|terms)/i.test(l));
+  return (prose.length >= 2 ? prose : lines.filter(l => l.length >= 20)).join(' ').replace(/\s+/g, ' ').trim().slice(0, max);
+}
+// Returns { text, sources:[{title,url}] }; never throws (an empty result means the web could not be reached).
+async function aiWebContext(w, signal, onStatus) {
+  const stopped = new Promise((_, no) => { if (signal) signal.addEventListener('abort', () => no(new Error('stopped'))); });
+  const ab = p => Promise.race([p, stopped]);
+  const read = async (url, max) => { try { return aiPageText(await ab(fetchText('https://r.jina.ai/' + url, 9000)), max); } catch { return ''; } };
+  const parts = [], sources = [];
+  try {
+    if (w.urls.length) {
+      onStatus && onStatus('Reading the page…');
+      for (const url of w.urls) {
+        const t = await read(url, 2200);
+        if (t.length > 60) { let host = url; try { host = new URL(url).hostname; } catch {} sources.push({ title: host, url }); parts.push('[' + sources.length + '] ' + url + '\n' + t); }
+      }
+    } else if (w.query) {
+      onStatus && onStatus('Searching the web…');
+      let list = [];
+      try { list = (await ab(webSearch(w.query))).slice(0, 4); } catch {}
+      if (list.length) {
+        onStatus && onStatus('Reading the top results…');
+        const pages = await Promise.all(list.slice(0, 2).map(r => read(r.url, 600)));
+        list.forEach((r, i) => {
+          const body = (pages[i] || r.snippet || '').slice(0, 600);
+          sources.push({ title: r.title, url: r.url });
+          parts.push('[' + (i + 1) + '] ' + r.title + '\n' + r.url + (body ? '\n' + body : ''));
+        });
+      }
+    }
+  } catch {}
+  return { text: parts.join('\n\n'), sources };
+}
+// How the on-device model is doing: a word and a dot, from tokens per second (a token is about three-quarters of a word).
+function aiPerf(tps) {
+  if (!tps) return null;
+  return tps >= 15 ? { dot: '🟢', word: 'fast' } : tps >= 6 ? { dot: '🟡', word: 'normal' } : { dot: '🔴', word: 'slow' };
 }
 function aiSystemPrompt(custom, freeBase, maxTok, via, unlimited, apps) {
   if (freeBase) {
@@ -7778,6 +7995,21 @@ Also: web.search {query}; weather.get {city}; news.top {category: top|new|best|a
 POINTER: after open.app you can operate the app like a person, with a visible pointer. screen.look {} lists what is on screen (each item has an id, kind, label, value) plus the visible text. Then use screen.click {id}, screen.type {id, text, submit, append}, screen.select {id, value}, screen.key {key: Enter|Escape|Tab|Up|Down|Left|Right|Backspace|Delete|Space}, screen.scroll {direction: up|down|top|bottom}, screen.move {id}. Ids change on every screen.look, so look again after the screen changes. Never guess ids. You cannot use password fields or links that leave Sovarexo, and this panel is not the user's real computer mouse. Prefer the direct tools (memo.create, etc.) for plain data work and use the pointer when the user wants to see it done or when no direct tool exists.` + naPcPrompt();
 }
 
+const SV_I = (() => {
+  const ic = d => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  return {
+    plus: ic('<path d="M12 5v14M5 12h14"/>'), chat: ic('<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><path d="M8.5 11.5h.01M12 11.5h.01M15.5 11.5h.01"/>'),
+    chev: ic('<path d="M6 9l6 6 6-6"/>'), image: ic('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="M4 17l5-4.5 4 3.5 3-2.5 4 3.5"/>'),
+    lock: ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), tag: ic('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'),
+    grid: ic('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'),
+    gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+    code: ic('<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>'), bars: ic('<path d="M6 20V13M12 20V6M18 20V10"/>'),
+    down: ic('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), pc: ic('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>'),
+    mic: ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
+    user: ic('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>'), menu: ic('<path d="M4 7h16M4 12h16M4 17h16"/>'), x: ic('<path d="M6 6l12 12M18 6L6 18"/>'),
+    expand: ic('<rect x="4.5" y="4.5" width="15" height="15" rx="2"/>'), moon: ic('<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>')
+  };
+})();
 function mountAI(root, tools) {
   const KEY = 'ai:chats', CFG = 'ai:cfg';
   let cfg = Object.assign({ key: '', model: 'claude-sonnet-5-5', maxTokens: 0, system: '', models: null, mode: '', localModel: 'Qwen2.5-0.5B-Instruct', freeMax: 0 }, store.get(CFG, {}) || {});
@@ -7822,10 +8054,23 @@ function mountAI(root, tools) {
     <button class="btn ghost sm" id="aiSettings">⚙ Settings</button>`;
 
   root.innerHTML = `
-    <div class="ai" id="aiRoot">
+    <div class="ai sv" id="aiRoot">
+      <header class="sv-title">
+        <span class="sv-brand">Solvra</span>
+        <button class="icon-btn sv-menu" id="svMenu" title="Chats" aria-label="Chats">${SV_I.menu}</button>
+        <button class="icon-btn sv-gear" id="svGear" title="Settings" aria-label="Settings">${SV_I.gear}</button>
+        <button class="icon-btn" id="svTheme" title="Light or dark" aria-label="Light or dark">${SV_I.moon}</button>
+        <button class="icon-btn" id="svFs" title="Full screen" aria-label="Full screen">${SV_I.expand}</button>
+        <button class="icon-btn" id="svClose" title="Back to Sovarexo" aria-label="Back to Sovarexo">${SV_I.x}</button>
+      </header>
       <aside class="ai-side">
-        <div class="ai-side-head"><button class="btn primary" id="aiNew" style="width:100%;justify-content:center">${I.plus} New chat</button></div>
+        <button class="sv-create" id="svCreate">${SV_I.plus} Create an App</button>
+        <div class="sv-nav" id="svChatsRow" role="button" tabindex="0">${SV_I.chat} <span>Chats</span><span class="sp"></span>
+          <button class="plus" id="aiNew" title="New chat" aria-label="New chat" style="border:0;background:transparent;cursor:pointer">${SV_I.plus}</button><span class="chev">${SV_I.chev}</span></div>
         <div class="ai-chats" id="aiChats"></div>
+        <button class="sv-nav" id="svImages">${SV_I.image} <span>Images</span></button>
+        <button class="sv-upgrade" id="svStudio">${SV_I.lock} <span>Upgrade to open Solvra Studio</span></button>
+        <button class="sv-plans" id="svPlans">${SV_I.tag} Solvra's plans</button>
       </aside>
       <section class="ai-main">
         <div class="ai-top">
@@ -7840,15 +8085,34 @@ function mountAI(root, tools) {
         <div class="ai-scroll" id="aiScroll"><div class="ai-msgs" id="aiMsgs"></div></div>
         <div class="ai-composer">
           <div class="ai-chips" id="aiChips"></div>
-          <div class="ai-box">
-            <textarea id="aiInput" rows="1" placeholder="Ask Something" aria-label="Message"></textarea>
-            <button class="icon-btn" id="aiPic" title="Add a picture or screen recording" aria-label="Add a picture or screen recording">🖼</button>
-            <button class="icon-btn" id="aiAttach" title="Attach a note, document or file" aria-label="Attach">📎</button>
-            <button class="btn primary" id="aiSend">Send</button>
+          <div class="sv-card">
+            <div class="sv-greet" id="svGreet"></div>
+            <div class="ai-box">
+              <button class="icon-btn sv-at" id="svAt" title="Choose the AI model" aria-label="Choose the AI model">@</button>
+              <textarea id="aiInput" rows="1" placeholder="Help me solve" aria-label="Message"></textarea>
+              <button class="icon-btn" id="aiPic" title="Add a picture or screen recording" aria-label="Add a picture or screen recording">🖼</button>
+              <button class="icon-btn" id="aiAttach" title="Attach a note, document or file" aria-label="Attach">📎</button>
+              <button class="icon-btn" id="svMic" title="Voice typing (Chrome sends the audio to Google)" aria-label="Voice typing">${SV_I.mic}</button>
+              <button class="sv-send" id="aiSend" title="Send" aria-label="Send">↑</button>
+            </div>
           </div>
+          <div class="sv-modelrow"><button class="sv-chip" id="svModel" title="Change the AI model"><span>Model</span> ${SV_I.chev}</button></div>
           <div class="ai-foot" id="aiFoot"></div>
         </div>
       </section>
+      <aside class="sv-right" id="svRight" aria-label="Solvra panel">
+        <div class="sv-apps" id="svApps"></div>
+        <div class="sv-rows">
+          <button class="sv-row on" id="svRowApps">${SV_I.grid} Projects &amp; Apps</button>
+          <button class="sv-row" id="svRowSet">${SV_I.gear} Settings</button>
+          <button class="sv-row" id="svRowExport">${SV_I.down} Export chat</button>
+          <button class="sv-row" id="svRowFiles">${SV_I.pc} Computer files</button>
+          <button class="sv-row" id="svRowCode">${SV_I.code} SolvraCode <span class="sv-soon">Coming soon</span></button>
+          <button class="sv-row" id="svUsage">${SV_I.bars} Usage: 0%</button>
+        </div>
+        <div class="sv-user"><span class="sv-av" id="svAv"></span><b id="svWho">Solvra Guest</b></div>
+        <button class="sv-upbtn" id="svUpgrade">Upgrade</button>
+      </aside>
       <aside class="ai-ws" id="aiWs" aria-label="App panel">
         <div class="ai-ws-head"><span id="aiWsIcon"></span><b id="aiWsTitle">App</b>
           <button class="btn ghost sm" id="aiWsFull" title="Open this app full screen">⤢ Full screen</button>
@@ -7860,6 +8124,79 @@ function mountAI(root, tools) {
 
   const aiRoot = $('#aiRoot', root), sideEl = $('#aiChats', root), msgsEl = $('#aiMsgs', root), scrollEl = $('#aiScroll', root);
   const inputEl = $('#aiInput', root), sendBtn = $('#aiSend', root), chipsEl = $('#aiChips', root), modelSel = $('#aiModel', root);
+
+  /* ---- the full-screen look: panels, model chip, voice typing, "coming soon" items ---- */
+  document.body.classList.add('ai-full');
+  { const off = () => { if (!/^#\/ai(?:[\/?]|$)/.test(location.hash)) { document.body.classList.remove('ai-full'); window.removeEventListener('hashchange', off); } }; window.addEventListener('hashchange', off); }
+  const topEl = $('.ai-top', root), tipsSoon = msg => toast(msg || 'Coming soon');
+  const who = (() => { const a = account(); return a ? String(a.name || a.email || 'Guest').trim().split(/\s+/)[0] : 'Guest'; })();
+  $('#svGreet', root).textContent = 'Let’s dip in it together ' + who;
+  { const a = account(); $('#svWho', root).textContent = a ? (a.name || a.email) : 'Solvra Guest'; $('#svAv', root).innerHTML = a ? avatarInner(a) : SV_I.user; }
+  function svTips(tab) {
+    const rows = {
+      sim: [['Help me solve this problem', 'data-suggest="Help me solve this problem: "'], ['Help me solve this maths sum', 'data-suggest="Help me solve this maths sum: "'], ['Help me solve this cube', 'data-suggest="Help me solve this cube: "'], ['Summarize a note or document…', 'data-suggest-attach="Summarize the attached in 5 bullet points."']],
+      tips: [['Say “remember that my name is …” and Solvra will remember it', 'data-suggest="remember that my name is "'], ['Start with <code>/web</code> to look something up online', 'data-suggest="/web "'], ['Start with <code>/image</code> to draw a picture', 'data-suggest="/image "']],
+      keys: [['<code>Enter</code> sends your message', ''], ['<code>Shift</code> + <code>Enter</code> starts a new line', ''], ['<code>Esc</code> closes a pop-up', '']]
+    }[tab] || [];
+    const tabBtn = (id, label) => `<button class="sv-tab ${tab === id ? 'on' : ''}" data-svtab="${id}">${label}</button>`;
+    return `<div class="sv-tips"><div class="sv-tabs">${tabBtn('sim', 'Similar Solutions')}${tabBtn('tips', 'Tips')}${tabBtn('keys', 'Shortcuts')}<button class="sv-tab" data-svpick>Add AI model to chat</button></div>
+      <ol class="sv-list">${rows.map((r, i) => `<li ${r[1]}><span class="n">${i + 1}</span><span>${r[0]}</span></li>`).join('')}</ol></div>`;
+  }
+  msgsEl.addEventListener('click', e => {
+    const t = e.target.closest('[data-svtab]'); if (t) { const box = t.closest('.sv-tips'); if (box) box.outerHTML = svTips(t.dataset.svtab); return; }
+    if (e.target.closest('[data-svpick]')) { e.stopPropagation(); svPop(true); }
+  });
+  const svChip = () => { const o = modelSel.selectedOptions && modelSel.selectedOptions[0]; $('#svModel span', root).textContent = 'Model: ' + (o ? o.textContent : '…'); };
+  new MutationObserver(svChip).observe(modelSel, { childList: true }); modelSel.addEventListener('change', svChip); svChip();
+  const svPop = on => {
+    const show = on === undefined ? !topEl.classList.contains('pop') : on;
+    topEl.classList.toggle('pop', show);
+    if (!show) return;
+    const m = $('.ai-main', root).getBoundingClientRect(), c = $('#svModel', root).getBoundingClientRect(), h = topEl.offsetHeight;
+    topEl.style.left = 'auto'; topEl.style.right = Math.max(8, m.right - c.right) + 'px';
+    if (c.bottom + 8 + h < m.bottom) { topEl.style.top = (c.bottom - m.top + 8) + 'px'; topEl.style.bottom = 'auto'; }
+    else { topEl.style.bottom = (m.bottom - c.top + 8) + 'px'; topEl.style.top = 'auto'; }
+  };
+  $('#svModel', root).onclick = e => { e.stopPropagation(); svPop(); };
+  $('#svAt', root).onclick = e => { e.stopPropagation(); svPop(); };
+  topEl.addEventListener('click', e => e.stopPropagation());
+  document.addEventListener('click', () => svPop(false));
+  root.addEventListener('keydown', e => { if (e.key === 'Escape') svPop(false); });
+  $('#svClose', root).onclick = () => { location.hash = ''; };
+  $('#svMenu', root).onclick = () => aiRoot.classList.toggle('side-open');
+  $('#svGear', root).onclick = () => $('#aiSettings', tools).click();
+  const svThemeIcon = () => { const b = $('#themeBtn'); if (b) $('#svTheme', root).innerHTML = b.innerHTML; };
+  svThemeIcon();
+  $('#svTheme', root).onclick = () => { const b = $('#themeBtn'); if (b) { b.click(); svThemeIcon(); } };
+  $('#svFs', root).onclick = () => { try { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); } catch { toast('Your browser would not go full screen'); } };
+  $('#svRowSet', root).onclick = () => $('#aiSettings', tools).click();
+  $('#svRowExport', root).onclick = () => $('#aiExport', tools).click();
+  $('#svRowFiles', root).onclick = () => $('#aiFiles', tools).click();
+  ['svStudio', 'svPlans', 'svUpgrade', 'svRowCode', 'svUsage'].forEach(id => { $('#' + id, root).onclick = () => tipsSoon('Coming soon — Sovarexo is free for now'); });
+  $('#svRowCode', root).onclick = () => tipsSoon('SolvraCode is coming soon');
+  const chatsRow = $('#svChatsRow', root);
+  chatsRow.onclick = e => { if (e.target.closest('#aiNew')) return; chatsRow.classList.toggle('closed'); sideEl.classList.toggle('closed', chatsRow.classList.contains('closed')); };
+  chatsRow.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); chatsRow.click(); } });
+  const svStart = text => { if (streaming) { toast('Wait for the reply to finish, or press Stop'); return; } $('#aiNew', root).click(); aiRoot.classList.remove('side-open'); inputEl.value = text; autosize(); inputEl.focus(); try { inputEl.setSelectionRange(text.length, text.length); } catch {} };
+  $('#svCreate', root).onclick = () => { svStart('Build me a small web app that '); toast('Say what the app should do, then press Enter. You can preview and save the page it writes.', 5200); };
+  $('#svImages', root).onclick = () => svStart('/image ');
+  { const wrap = $('#svApps', root);
+    wrap.innerHTML = '<h4>Projects &amp; Apps</h4>' + APPS.filter(a => a.id !== 'ai').map(a => `<button class="sv-app" data-svapp="${esc(a.id)}"><span class="dot" style="background:${esc(a.color)}">${a.icon || ''}</span><span>${esc(a.name)}<small>${esc(a.tagline || '')}</small></span></button>`).join('');
+    wrap.onclick = e => { const b = e.target.closest('[data-svapp]'); if (b) AI_WS.show(b.dataset.svapp).catch(() => { location.hash = '#/' + b.dataset.svapp; }); };
+    $('#svRowApps', root).onclick = () => { const open = wrap.style.display !== 'none'; wrap.style.display = open ? 'none' : ''; $('#svRowApps', root).classList.toggle('on', !open); };
+  }
+  { const SR = window.SpeechRecognition || window.webkitSpeechRecognition, mic = $('#svMic', root); let rec = null;
+    if (!SR) mic.hidden = true;
+    else mic.onclick = () => {
+      if (rec) { try { rec.stop(); } catch {} return; }
+      const r = new SR(), base = inputEl.value ? inputEl.value.replace(/\s*$/, ' ') : '';
+      r.interimResults = true; r.lang = navigator.language || 'en-US';
+      r.onresult = e => { let t = ''; for (const x of e.results) t += x[0].transcript; inputEl.value = base + t; autosize(); };
+      r.onerror = e => { toast(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Allow the microphone to use voice typing' : 'Voice typing stopped'); };
+      r.onend = () => { rec = null; mic.classList.remove('on'); };
+      rec = r; mic.classList.add('on'); try { r.start(); } catch { rec = null; mic.classList.remove('on'); }
+    };
+  }
 
   function autosize() { inputEl.style.height = 'auto'; inputEl.style.height = Math.min(inputEl.scrollHeight, 200) + 'px'; }
   function scrollDown(force) { if (force || stickBottom) scrollEl.scrollTop = scrollEl.scrollHeight; }
@@ -7959,7 +8296,7 @@ function mountAI(root, tools) {
         ${m.content && !m.gen ? '<button class="mini" data-act="copy">Copy</button>' : ''}
         ${last ? '<button class="mini" data-act="regen">Regenerate</button>' : ''}
         ${m.images && m.images.length ? '<button class="mini" data-act="gsave">Save to Album</button><button class="mini" data-act="gdl">Download</button>' : m.content ? '<button class="mini" data-act="memo">Save to Memo</button><button class="mini" data-act="quill">Save to Quill</button>' : ''}
-        <span class="ai-meta">${esc(modelName(m.model))}${m.usage && (m.usage.in || m.usage.out) ? ` · ${m.usage.in} in / ${m.usage.out} out tokens` : ''}${m.usage && m.usage.tps ? ` · ${Math.round(m.usage.tps)} tok/s` : ''}${m.usage && m.usage.dev ? ` · ${esc(m.usage.dev)}` : ''}</span>
+        <span class="ai-meta">${esc(modelName(m.model))}${m.usage && (m.usage.in || m.usage.out) ? (m.usage.in ? ` · ${m.usage.in} in / ${m.usage.out} out tokens` : ` · ${m.usage.out} token${m.usage.out === 1 ? '' : 's'}`) : ''}${m.usage && m.usage.tps ? ` · ${m.usage.tps < 10 ? m.usage.tps.toFixed(1) : Math.round(m.usage.tps)} tok/s` : ''}${m.usage && m.usage.dev ? ` · ${esc(m.usage.dev)}` : ''}${m.usage && m.usage.dev && aiPerf(m.usage.tps) ? ` · ${aiPerf(m.usage.tps).dot} ${aiPerf(m.usage.tps).word}` : ''}${m.usage && m.usage.ttft >= 2 ? ` · first word after ${Math.round(m.usage.ttft)} s` : ''}</span>
       </div>` : '';
     return `<div class="ai-msg assistant" data-i="${i}">
       <div class="who">Solvra AI</div>
@@ -7986,18 +8323,9 @@ function mountAI(root, tools) {
       <button class="btn primary sm" data-open-settings>Add API key</button><button class="btn sm" data-use-free>Use Free mode</button></div>`;
     else if (cfg.mode === 'free' && !freeAI.ready) banner = `<div class="ai-banner"><b>Free mode runs on your device.</b>
       <span>Your first message downloads a small open-source model once (about 1 GB for the default) and saves it in your browser. Needs a recent Chrome or Edge on a computer with WebGPU. Nothing you type is sent anywhere.</span></div>`;
+    $('.ai-main', root).classList.toggle('empty', !chat || !chat.messages.length);
     if (!chat || !chat.messages.length) {
-      msgsEl.innerHTML = banner + `<div class="ai-empty">
-        <div class="ai-spark">✦</div><h2>How can I help?</h2>
-        <p>Ask anything, or attach a note, document, picture or screen recording.</p>
-        <div class="ai-suggest">
-          <button class="btn" data-suggest="Explain how a hash table works, with a short example.">Explain how a hash table works</button>
-          <button class="btn" data-suggest="Help me write a polite email declining an invitation.">Draft a polite email</button>
-          <button class="btn" data-suggest="Give me a simple weekly study plan for learning a new language.">Make a study plan</button>
-          <button class="btn" data-suggest="/image a cozy cabin in snowy mountains at dusk, warm light in the windows">🎨 Draw a picture</button>
-          ${cfg.apps.on && cfg.mode !== 'free' ? '<button class="btn" data-suggest="What is on my to-do list and calendar this week?">📋 What’s on my plate?</button><button class="btn" data-suggest="Look through my notes and documents and summarize what I have been working on.">🗂️ Summarize my notes</button>' : ''}
-          <button class="btn" data-suggest-attach="Summarize the attached in 5 bullet points.">Summarize a note or document…</button>
-        </div></div>`;
+      msgsEl.innerHTML = banner + svTips('sim');
       return;
     }
     msgsEl.innerHTML = banner + chat.messages.map((m, i) => msgHTML(m, i, chat)).join('');
@@ -8035,7 +8363,8 @@ function mountAI(root, tools) {
     });
   }
   function updateSend() {
-    sendBtn.textContent = streaming ? 'Stop' : 'Send';
+    sendBtn.textContent = streaming ? '■' : '↑';
+    sendBtn.title = streaming ? 'Stop' : 'Send'; sendBtn.setAttribute('aria-label', sendBtn.title);
     sendBtn.classList.toggle('danger', streaming);
   }
 
@@ -8159,13 +8488,28 @@ function mountAI(root, tools) {
     };
     try { await readAudio(history, p => { if (liveMsg === msg) { msg.status = p; paint(); } }); await readPictures(history, p => { if (liveMsg === msg) { msg.status = p; paint(); } }); } catch (e) { e.freeMode = true; throw e; }
     const apiMsgs = trimForFree(await toApi(history, 'text'));
+    let webInfo = null;
+    if (cfg.web !== false) {
+      const lastH = history[history.length - 1];
+      const w = lastH && lastH.role === 'user' && lastH.content !== CONT && typeof lastH.content === 'string' ? aiWebWanted(lastH.content) : null;
+      if (w) {
+        webInfo = await aiWebContext(w, sig, p => { if (liveMsg === msg) { msg.status = p; paint(); } });
+        const lastA = apiMsgs[apiMsgs.length - 1];
+        if (lastA && lastA.role === 'user' && typeof lastA.content === 'string') {
+          const q = w.query || w.text;
+          if (/^\/(?:web|search)\s/i.test(lastA.content)) lastA.content = q;
+          if (webInfo.text) lastA.content += "\n\n---\nWeb results fetched just now (today is " + isoLocal() + "). Answer the question using them and cite the numbers like [1]. If they do not answer it, say so. Never invent links, numbers or quotes.\n\n" + webInfo.text;
+        }
+      }
+    }
     // Solvra is trained with its own instructions; the long Solvra AI prompt would only confuse a small model
     const sysText = cpuOnly(base) ? [await solvraSystem(), (cfg.system || '').trim(), memText().trim()].filter(Boolean).join('\n\n') : aiSystemPrompt(cfg.system, freeName(base), cfg.freeMax ? freeCap(base) : null, null, !cfg.freeMax);
     let engine = await load(false);
     renderModelSel();
     if (engine.gpuWhy && !freeAI.gpuTold) { freeAI.gpuTold = true; toast('Solvra could not use your graphics card, so it runs on your processor (slower). Reason: ' + engine.gpuWhy, 12000); }
     if (sig.aborted) { msg.stopped = true; return; }
-    msg.status = 'Thinking…'; paint();
+    msg.status = engine.dev === 'processor' ? 'Thinking… (running on your processor, so this can take a while)' : 'Thinking…'; paint();
+    const tStart = performance.now();
     sig.addEventListener('abort', () => { try { freeAI.engine && freeAI.engine.interruptGenerate(); } catch {} });
     const make = () => engine.chat.completions.create({
       messages: (sysText ? [{ role: 'system', content: sysText }] : []).concat(apiMsgs),
@@ -8190,7 +8534,7 @@ function mountAI(root, tools) {
       for await (const chunk of stream) {
         if (!document.body.contains(root)) { try { engine.interruptGenerate(); } catch {} break; }
         const c = chunk.choices && chunk.choices[0];
-        if (c && c.delta && c.delta.content) { raw += c.delta.content; showRaw(); paint(); const now = performance.now(); if (!tFirst) tFirst = now; tLast = now; nTok++; }
+        if (c && c.delta && c.delta.content) { raw += c.delta.content; showRaw(); paint(); const now = performance.now(); if (!tFirst) tFirst = now; tLast = now; nTok++; if (nTok === 1) usage.ttft = (now - tStart) / 1000; }
         if (c && c.finish_reason === 'length') msg.truncated = true;
         if (chunk.usage) {
           usage.in = chunk.usage.prompt_tokens || 0; usage.out = chunk.usage.completion_tokens || 0;
@@ -8199,12 +8543,17 @@ function mountAI(root, tools) {
       }
     } catch (e) { if (/DeviceLost|device (was|is) lost/i.test((e.name || '') + ' ' + (e.message || ''))) freeReset(); throw e; }
     if (raw.indexOf('<think>') !== -1 && raw.indexOf('</think>') === -1) { msg.truncated = true; if (!msg.content) { msg.content = 'I ran out of room while thinking.'; msg.noCont = true; } }
-    if (!usage.tps && nTok > 3 && tLast > tFirst) usage.tps = (nTok - 1) / ((tLast - tFirst) / 1000);
+    if (!usage.tps && nTok > 1 && tLast > tFirst) usage.tps = (nTok - 1) / ((tLast - tFirst) / 1000);
+    if (webInfo && !sig.aborted && msg.content) {
+      if (webInfo.sources.length) msg.content += '\n\nSources:\n' + webInfo.sources.map((r, i) => (i + 1) + '. [' + String(r.title || r.url).replace(/[\[\]]/g, '').slice(0, 90) + '](' + r.url + ')').join('\n');
+      else msg.content += "\n\n(I couldn't reach the web just now, so this answer comes from what I already know.)";
+    }
     usage.dev = (engine && engine.dev) || (freeAI.engine && freeAI.engine.dev) || 'graphics card';
     if (sig.aborted) msg.stopped = true;
     // gentle nudge toward a faster model when this device is slow
     const order = ['SmolLM2-360M-Instruct', 'Qwen2.5-0.5B-Instruct', 'Qwen2.5-1.5B-Instruct', 'Llama-3.2-3B-Instruct'], at = order.indexOf(base);
-    if (usage.tps && usage.tps < 8 && at > 0 && !freeAI.slowTold) { freeAI.slowTold = true; toast('Replies are running at ' + Math.round(usage.tps) + ' tokens/s on this device. “' + freeName(order[at - 1]) + '” in the model menu will be faster.', 7000); }
+    if (usage.tps && usage.tps < 6 && usage.dev === 'processor' && cpuOnly(base) && !freeAI.slowTold) { freeAI.slowTold = true; toast('Solvra is running slowly here (' + usage.tps.toFixed(1) + ' tokens/s) because it is using your processor. It is much faster on a device whose browser can use its graphics card (WebGPU).', 9000); }
+    else if (usage.tps && usage.tps < 8 && at > 0 && !freeAI.slowTold) { freeAI.slowTold = true; toast('Replies are running at ' + Math.round(usage.tps) + ' tokens/s on this device. “' + freeName(order[at - 1]) + '” in the model menu will be faster.', 7000); }
   }
 
   const isOaiMsg = m => /^(deepseek|kimi|custom):/.test(String(m.model || ''));
@@ -8354,7 +8703,7 @@ function mountAI(root, tools) {
           if (free) await streamFree(msg, hist, u);
           else if (isOaiMsg(msg)) await streamOAI(msg, hist, u);
           else await streamClaude(msg, hist, u);
-        } finally { usage.in += u.in; usage.out += u.out; if (u.tps) usage.tps = u.tps; if (u.dev) usage.dev = u.dev; }
+        } finally { usage.in += u.in; usage.out += u.out; if (u.tps) usage.tps = u.tps; if (u.dev) usage.dev = u.dev; if (u.ttft && !usage.ttft) usage.ttft = u.ttft; }
         if (!msg.truncated || msg.noCont || msg.stopped || !msg.content || controller.signal.aborted || !unlimited || ++passes > maxAuto) break;
         msg.truncated = false; hist = contHist();
       }
@@ -8483,7 +8832,7 @@ function mountAI(root, tools) {
       await makeImage(chat); return;
     }
     if (needsKey()) { toast('Add your API key first, or switch to Free mode'); openSettings(); return; }
-    if (!pending.length) { const note = memHandle(text); if (note) toast(note); }
+    if (!pending.length) { const note = memHandle(text); if (note) toast(note); if (note === 'Remembered') memCloudNotice(); }
     let chat = activeChat();
     if (!chat) {
       chat = { id: uid(), title: 'New chat', messages: [], created: Date.now(), updated: Date.now() };
@@ -8982,11 +9331,13 @@ function mountAI(root, tools) {
           <p class="ai-help" style="margin:6px 0 0">Works with Claude, DeepSeek and Kimi (not Free mode). It can read and search Memo, Quill, Errand, Almanac, Rolodex, Courier, Vault, Ledger, Deck and more. Whatever it reads becomes part of your chat, so it is sent to your AI provider.</p></div>
         <div><label>Custom instructions (optional, used in every mode)</label>
           <textarea class="field" id="sSys" rows="4" placeholder="e.g. Answer in British English. Keep replies short.">${esc(cfg.system)}</textarea></div>
+        <div id="sWebBox"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sWeb" ${cfg.web !== false ? 'checked' : ''}> Let Free mode look things up on the web</label>
+          <p class="ai-help" style="margin:6px 0">When a message asks for fresh information (“latest news…”, “search for…”, “weather in…”), contains a web address, or starts with <code>/web</code>, the key words are sent to a search service (DuckDuckGo, through public relays) and the top pages are read through Jina Reader, then Solvra answers from them and lists its sources. Otherwise nothing is sent. Claude, DeepSeek and Kimi modes have their own tools.</p></div>
         <div id="sMemBox"><label style="display:flex;gap:8px;align-items:center;font-weight:400"><input type="checkbox" id="sMemOn" ${memOn() ? 'checked' : ''}> Let Solvra AI remember things I ask it to</label>
-          <p class="ai-help" style="margin:6px 0">In a chat, say “remember that my name is Sam” or “forget my name”. Memories stay in this browser and are sent with your messages, in every mode. Changes to the list below are saved straight away.</p>
+          <p class="ai-help" style="margin:6px 0">In a chat, say “remember that my name is Sam” or “forget my name”. Memories are saved in this browser. In Free mode they stay on this device. In Claude, DeepSeek, Kimi and My AI modes they are sent to that provider (or server) with every message, so don't save anything you wouldn't want it to see. Changes to the list below are saved straight away.</p>
           <div id="sMemList"></div>
           <div style="display:flex;gap:8px;margin-top:6px"><input class="field" id="sMemK" placeholder="Label (optional, e.g. my name)" style="flex:1;min-width:0" autocomplete="off"><input class="field" id="sMemV" placeholder="What to remember" style="flex:2;min-width:0" autocomplete="off"><button class="btn" id="sMemAdd" type="button">Add</button></div>
-          <button class="btn ghost danger sm" id="sMemClear" type="button" style="margin-top:8px">Forget everything</button></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn ghost danger sm" id="sMemClear" type="button">Forget everything</button><button class="btn ghost sm" id="sMemNote" type="button">Show the cloud notice again</button></div></div>
       </div>
       <p class="ai-help" id="sStatus" style="min-height:18px"></p>
       <div class="actions">
@@ -9062,13 +9413,15 @@ function mountAI(root, tools) {
         let k = kEl.value.trim();
         if (!k) { const all = memGetAll(); let i = 1; while (('note ' + i) in all) i++; k = 'note ' + i; }
         if (!memRemember(k, v)) { toast('Memory is full — remove something first'); return; }
-        kEl.value = ''; vEl.value = ''; memPaint();
+        kEl.value = ''; vEl.value = ''; memPaint(); memCloudNotice();
       };
       $('#sMemAdd', back).onclick = memAdd;
       $('#sMemV', back).addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); memAdd(); } });
+      $('#sMemNote', back).onclick = () => { try { store.set('ai:memCloudAck', false); } catch {} toast('The notice will show again the next time you save a memory in a cloud mode'); };
       $('#sMemClear', back).onclick = () => { if (Object.keys(memGetAll()).length && confirm('Forget everything Solvra AI has remembered?')) { memClear(); memPaint(); } };
       $('[data-ok]', back).onclick = () => {
         store.set('ai:memOn', $('#sMemOn', back).checked);
+        cfg.web = $('#sWeb', back).checked;
         cfg.mode = modeEl.value;
         cfg.localModel = $('#sFreeModel', back).value || cfg.localModel;
         { const n = parseInt($('#sFreeMax', back).value, 10); cfg.freeMax = Number.isNaN(n) ? 0 : n; }
@@ -10108,7 +10461,7 @@ $('#brandBtn').onclick = () => location.hash = '';
    email and photo, which are kept in this browser. It identifies you in the UI; it does not lock your data. */
 const account = () => { const a = store.get('account', null); return a && a.email ? a : null; };
 const safePic = u => /^https:\/\/[a-z0-9.-]+\.googleusercontent\.com\//i.test(String(u || '')) ? String(u) : '';
-const avatarInner = a => a && a.picture ? `<img class="av-pic" src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer">` : esc(((a && (a.name || a.email)) || 'N').trim().charAt(0).toUpperCase() || 'N');
+const avatarInner = a => a && a.picture ? `<img class="av-pic" crossorigin="anonymous" src="${esc(a.picture)}" alt="" referrerpolicy="no-referrer">` : esc(((a && (a.name || a.email)) || 'N').trim().charAt(0).toUpperCase() || 'N');
 function renderAccount() {
   const a = account();
   $('#avatarBtn').innerHTML = avatarInner(a);
