@@ -6555,7 +6555,10 @@ async function freeWarm(baseId, onState) {
     if (freeAI.busy) return;
     const found = await freeAdapter();
     if (!found.adapter || cpuOnly(baseId)) {                                 // processor mode: only reload a model that is already saved
-      if (cpuOk(baseId) && cpuReady(baseId) && !(freeAI.ready && freeAI.loadedId === 'cpu:' + baseId)) { onState('Loading into memory…'); await freeLoad(baseId, null); }
+      if (cpuOk(baseId) && cpuReady(baseId) && !(freeAI.ready && freeAI.loadedId === 'cpu:' + baseId)) {
+        onState('Loading into memory…'); freeAI.warming = baseId; freeAI.cancelWarm = false;
+        try { await freeLoad(baseId, null); } finally { freeAI.warming = null; freeAI.cancelWarm = false; }
+      }
       return;
     }
     const full = freeFullId(baseId, found.adapter);
@@ -6580,7 +6583,8 @@ async function freeLoad(baseId, onProgress, force) {
   if (!found.adapter && !cpu) { freeReset(); throw new Error((found.error === 'nogpu' ? FREE_ERR_NOGPU : freeNoAdapterMsg()) + cpuAlt()); }
   const adapter = found.adapter;
   const full = cpu ? 'cpu:' + baseId : freeFullId(baseId, adapter);
-  if (freeAI.busy && onProgress) onProgress('Waiting for the model that is already loading…');
+  if (freeAI.busy && freeAI.warming && freeAI.warming !== baseId) { freeAI.cancelWarm = true; if (onProgress) onProgress('Switching models…'); }
+  else if (freeAI.busy && onProgress) onProgress('Waiting for the model that is already loading…');
   const run = async () => {
     freeAI.busy = true;
     try {
@@ -6661,6 +6665,7 @@ if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
   const files = {};
   let curDev = 'wasm';
   const progress = ev => {
+    if (freeAI.cancelWarm && freeAI.warming === baseId) { const err = new Error('The background load was cancelled.'); err.warmAbort = true; throw err; }
     if (!ev || ev.status !== 'progress' || !ev.file) return;
     files[ev.file] = { p: +ev.progress || 0, t: +ev.total || 0 };
     let big = null; for (const f of Object.values(files)) if (!big || f.t > big.t) big = f;       // the model file is by far the biggest
@@ -6683,6 +6688,7 @@ if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
       pipe = await lib.pipeline('text-generation', CPU_REPOS[baseId], popts);
       onGpu = at.device === 'webgpu'; break;
     } catch (e) {
+      if (e && e.warmAbort) throw e;
       lastErr = e;
       if (at.device === 'webgpu') { freeAI.gpuFailed = true; gpuWhy = String((e && e.message) || e || 'unknown').replace(/\s+/g, ' ').slice(0, 160); }
     }
