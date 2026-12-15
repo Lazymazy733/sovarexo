@@ -6677,7 +6677,11 @@ if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
   // only gives the model one thread, which is why a model this size feels slow there.
   let gpuOk = false;
   const gpuBlockedUntil = +store.get('ai:solvraNoGpu', 0) || 0;     // a time (an old 'true' value is ignored, so the graphics card gets another chance)
-  if (cpuOnly(baseId) && !freeAI.gpuFailed && Date.now() > gpuBlockedUntil) { try { gpuOk = !!(await freeAdapter()).adapter; } catch {} }
+  if (cpuOnly(baseId)) {                      // work out whether the graphics card can be used, and if not, say why
+    if (freeAI.gpuFailed) gpuWhy = 'it failed earlier on this page (' + (freeAI.gpuWhyLast || 'unknown error') + '). Reload the page to try again.';
+    else if (Date.now() <= gpuBlockedUntil) gpuWhy = 'it failed just before (' + (store.get('ai:solvraGpuErr', '') || 'unknown error') + '). Solvra will try it again after ' + new Date(gpuBlockedUntil).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) + '.';
+    else { try { const f = await freeAdapter(); gpuOk = !!f.adapter; if (!gpuOk) gpuWhy = f.error === 'nogpu' ? 'this browser does not offer WebGPU.' : 'the browser did not give Solvra a graphics adapter (on Linux, Chrome often needs Vulkan switched on).'; } catch (e) { gpuWhy = 'checking the graphics card failed: ' + String((e && e.message) || e).slice(0, 100); } }
+  }
   const attempts = (gpuOk ? [{ dtype: 'q4', device: 'webgpu' }] : []).concat([{ dtype: 'q4', device: 'wasm' }, { dtype: 'q8', device: 'wasm' }]);   // smaller file first; some models only ship the 8-bit one
   for (const at of attempts) {
     try {
@@ -6690,7 +6694,7 @@ if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
     } catch (e) {
       if (e && e.warmAbort) throw e;
       lastErr = e;
-      if (at.device === 'webgpu') { freeAI.gpuFailed = true; gpuWhy = String((e && e.message) || e || 'unknown').replace(/\s+/g, ' ').slice(0, 160); }
+      if (at.device === 'webgpu') { freeAI.gpuFailed = true; gpuWhy = String((e && e.message) || e || 'unknown').replace(/\s+/g, ' ').slice(0, 160); freeAI.gpuWhyLast = gpuWhy; }
     }
   }
   if (!pipe) throw new Error('Couldn’t load the model for your processor (' + ((lastErr && lastErr.message) || 'download failed') + '). Check your connection and try again.');
@@ -6720,9 +6724,9 @@ if (wasm && !(typeof crossOriginIsolated !== 'undefined' && crossOriginIsolated)
         pipe(req.messages.map(m => ({ role: m.role, content: flat(m.content) })), opts).then(() => {}, e => {
           err = e;
           if (onGpu && !nTok && !stopping.interrupted) {           // the graphics card failed before the first word: use the processor from now on
-            try { store.set('ai:solvraNoGpu', Date.now() + 12 * 3600 * 1000); } catch {}
+            try { store.set('ai:solvraNoGpu', Date.now() + 30 * 60 * 1000); store.set('ai:solvraGpuErr', String((e && e.message) || e || 'unknown').replace(/\s+/g, ' ').slice(0, 160)); } catch {}
             freeReset();
-            err = new Error('Solvra could not use your graphics card, so it will use your processor from now on. Please send your message again.');
+            err = new Error('Solvra could not use your graphics card (' + String((e && e.message) || e || 'unknown error').replace(/\s+/g, ' ').slice(0, 120) + '), so it will use your processor for the next 30 minutes. Please send your message again.');
           }
         }).finally(() => { done = true; ping(); });
         return (async function* () {
@@ -8148,7 +8152,7 @@ const SV_I = (() => {
     lock: ic('<rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'), tag: ic('<path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.3"/>'),
     grid: ic('<rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/>'),
     gear: ic('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
-    code: ic('<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>'), bars: ic('<path d="M6 20V13M12 20V6M18 20V10"/>'),
+    bolt: ic('<path d="M13 3L5 13h6l-1 8 8-10h-6z"/>'), code: ic('<path d="M8 8l-4 4 4 4M16 8l4 4-4 4"/>'), bars: ic('<path d="M6 20V13M12 20V6M18 20V10"/>'),
     down: ic('<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>'), pc: ic('<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/>'),
     mic: ic('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/>'),
     pin: ic('<path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/><path d="M12 15v5"/>'), folder: ic('<path d="M3.5 7.5a2 2 0 0 1 2-2H10l2 2.5h6.5a2 2 0 0 1 2 2V17a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>'),
@@ -8252,6 +8256,7 @@ function mountAI(root, tools) {
           <button class="sv-row" id="svRowSet">${SV_I.gear} Settings</button>
           <button class="sv-row" id="svRowExport">${SV_I.down} Export chat</button>
           <button class="sv-row" id="svRowFiles">${SV_I.pc} Computer files</button>
+          <button class="sv-row" id="svRowTurbo">${SV_I.bolt} Solvra Turbo <span class="sv-soon">Faster</span></button>
           <button class="sv-row" id="svRowCode">${SV_I.code} SolvraCode <span class="sv-soon">Coming soon</span></button>
           <button class="sv-row" id="svUsage">${SV_I.bars} Usage: 0%</button>
         </div>
@@ -8316,6 +8321,7 @@ function mountAI(root, tools) {
   $('#svRowExport', root).onclick = () => $('#aiExport', tools).click();
   $('#svRowFiles', root).onclick = () => $('#aiFiles', tools).click();
   ['svStudio', 'svPlans', 'svUpgrade', 'svRowCode', 'svUsage'].forEach(id => { $('#' + id, root).onclick = () => tipsSoon('Coming soon — Sovarexo is free for now'); });
+  $('#svRowTurbo', root).onclick = () => { location.href = 'solvra.html'; };
   $('#svRowCode', root).onclick = () => tipsSoon('SolvraCode is coming soon');
   const chatsRow = $('#svChatsRow', root);
   chatsRow.onclick = e => { if (e.target.closest('#aiNew')) return; chatsRow.classList.toggle('closed'); sideEl.classList.toggle('closed', chatsRow.classList.contains('closed')); $('#svSearchWrap', root).classList.toggle('closed', chatsRow.classList.contains('closed')); };
@@ -8733,7 +8739,7 @@ function mountAI(root, tools) {
     const sysText = cpuOnly(base) ? [await solvraSystem(base), (cfg.system || '').trim(), memText().trim()].filter(Boolean).join('\n\n') : aiSystemPrompt(cfg.system, freeName(base), cfg.freeMax ? freeCap(base) : null, null, !cfg.freeMax);
     let engine = await load(false);
     renderModelSel();
-    if (engine.gpuWhy && !freeAI.gpuTold) { freeAI.gpuTold = true; toast('Solvra could not use your graphics card, so it runs on your processor (slower). Reason: ' + engine.gpuWhy, 12000); }
+    if (engine.gpuWhy && !freeAI.gpuTold) { freeAI.gpuTold = true; toast('Solvra is not using your graphics card, so it runs on your processor (much slower). Reason: ' + engine.gpuWhy, 25000); }
     if (sig.aborted) { msg.stopped = true; return; }
     msg.status = engine.dev === 'processor' ? 'Thinking… (running on your processor, so this can take a while)' : 'Thinking…'; paint();
     const tStart = performance.now();
@@ -8779,7 +8785,7 @@ function mountAI(root, tools) {
     if (sig.aborted) msg.stopped = true;
     // gentle nudge toward a faster model when this device is slow
     const order = ['SmolLM2-360M-Instruct', 'Qwen2.5-0.5B-Instruct', 'Qwen2.5-1.5B-Instruct', 'Llama-3.2-3B-Instruct'], at = order.indexOf(base);
-    if (usage.tps && usage.tps < 6 && usage.dev === 'processor' && cpuOnly(base) && !freeAI.slowTold) { freeAI.slowTold = true; toast('Solvra is running slowly here (' + usage.tps.toFixed(1) + ' tokens/s) because it is using your processor. ' + (liteRepo() && base !== 'SolvraLite' ? 'Try “' + SOLVRA_LITE_NAME + '” in the model menu: it is much faster on a processor. ' : '') + 'It is also much faster on a device whose browser can use its graphics card (WebGPU).', 11000); }
+    if (usage.tps && usage.tps < 6 && usage.dev === 'processor' && cpuOnly(base) && !freeAI.slowTold) { freeAI.slowTold = true; toast('Solvra is running slowly here (' + usage.tps.toFixed(1) + ' tokens/s) because it is using your processor. ' + (liteRepo() && base !== 'SolvraLite' ? 'Try “' + SOLVRA_LITE_NAME + '” in the model menu: it is much faster on a processor. ' : '') + 'For more speed on this computer, open “Solvra Turbo” in the menu on the right: it uses several processor threads. It is also much faster on a device whose browser can use its graphics card (WebGPU).', 14000); }
     else if (usage.tps && usage.tps < 8 && at > 0 && !freeAI.slowTold) { freeAI.slowTold = true; toast('Replies are running at ' + Math.round(usage.tps) + ' tokens/s on this device. “' + freeName(order[at - 1]) + '” in the model menu will be faster.', 7000); }
   }
 
