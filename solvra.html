@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solvra Turbo</title>
+<meta name="description" content="Solvra on your own device, using several processor threads for more speed.">
+<style>
+:root{--bg:#f7f7fb;--panel:#fff;--text:#1d1b26;--muted:#6b6880;--line:#e4e2ee;--sv:#6d3df2;--sv-soft:#efe9ff;--sv-text:#fff;--user:#efe9ff;--code:#f1f0f7;--good:#1f9d57;--warn:#c98a00;--bad:#d23b3b}
+@media (prefers-color-scheme:dark){:root{--bg:#14121b;--panel:#1c1927;--text:#ece9f6;--muted:#9a96b0;--line:#2e2a3f;--sv:#9b7bff;--sv-soft:#2a2347;--sv-text:#17112e;--user:#2a2347;--code:#120f1b;--good:#43c585;--warn:#e0aa2e;--bad:#ff7b7b}}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;display:flex;flex-direction:column}
+a{color:var(--sv)}
+header{display:flex;align-items:center;gap:10px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+header .back{color:var(--muted);text-decoration:none;font-size:14px;padding:6px 8px;border-radius:8px}
+header .back:hover{background:var(--sv-soft);color:var(--sv)}
+header h1{margin:0;font-size:18px;letter-spacing:-.01em}
+header h1 small{font-weight:500;color:var(--muted);font-size:12px;margin-left:6px}
+.sp{flex:1}
+select,button{font:inherit;color:inherit}
+select{padding:7px 10px;border:1px solid var(--line);border-radius:9px;background:var(--panel);max-width:100%}
+.btn{border:1px solid var(--line);background:var(--panel);padding:7px 12px;border-radius:9px;cursor:pointer}
+.btn:hover{border-color:var(--sv)}
+.btn.primary{background:var(--sv);border-color:var(--sv);color:var(--sv-text);font-weight:600}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:12.5px;font-weight:600;background:var(--sv-soft);color:var(--sv)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--muted);display:inline-block}
+.chip.ok i{background:var(--good)}.chip.slow i{background:var(--warn)}.chip.bad i{background:var(--bad)}
+main{flex:1;overflow:auto;padding:18px 16px 8px}
+.wrap{max-width:820px;margin:0 auto}
+.note{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 14px;color:var(--muted);font-size:13.5px}
+.note b{color:var(--text)}
+.note.warn{border-color:var(--warn)}
+.msg{margin:0 0 16px}
+.msg .who{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 3px;text-transform:uppercase;letter-spacing:.04em}
+.msg.user{display:flex;flex-direction:column;align-items:flex-end}
+.msg.user .body{background:var(--user);padding:9px 14px;border-radius:16px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.bot .body{overflow-wrap:anywhere}
+.msg.bot .body p{margin:.4em 0}
+.msg.bot pre{background:var(--code);border:1px solid var(--line);border-radius:10px;padding:10px 12px;overflow:auto;font-size:13px;line-height:1.45}
+.msg.bot code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.92em}
+.msg.bot :not(pre)>code{background:var(--code);padding:1px 5px;border-radius:5px}
+.meta{font-size:12.5px;color:var(--muted);margin-top:6px;display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.meta button{border:0;background:none;color:var(--sv);cursor:pointer;padding:0;font-size:12.5px}
+.caret::after{content:"▍";color:var(--sv);animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:0}}
+.bar{height:6px;border-radius:99px;background:var(--line);overflow:hidden;margin:8px 0 2px}
+.bar>div{height:100%;width:0;background:var(--sv);transition:width .2s}
+.empty{text-align:center;color:var(--muted);padding:40px 10px}
+.empty h2{color:var(--text);margin:0 0 6px;font-size:22px}
+.tips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+.tips button{border:1px solid var(--line);background:var(--panel);padding:8px 12px;border-radius:999px;cursor:pointer;font-size:13.5px}
+.tips button:hover{border-color:var(--sv);color:var(--sv)}
+footer{padding:8px 16px 14px;background:var(--bg)}
+form{max-width:820px;margin:0 auto;display:flex;gap:8px;align-items:flex-end;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:8px}
+form:focus-within{border-color:var(--sv)}
+textarea{flex:1;border:0;outline:0;background:transparent;resize:none;max-height:160px;padding:6px 8px;font:inherit;color:inherit}
+.fine{max-width:820px;margin:6px auto 0;text-align:center;color:var(--muted);font-size:12px}
+@media (max-width:560px){header h1 small{display:none}.msg.user .body{max-width:96%}}
+</style>
+</head>
+<body>
+<header>
+  <a class="back" href="./" title="Back to Sovarexo">← Sovarexo</a>
+  <h1>Solvra Turbo<small>runs on your device</small></h1>
+  <span class="sp"></span>
+  <span class="chip" id="chip"><i></i><span id="chipText">starting…</span></span>
+  <select id="model" aria-label="Model">
+    <option value="Solvra">Solvra 1.4 Flash</option>
+    <option value="SolvraLite">Solvra 1.4 Lite (faster)</option>
+  </select>
+  <button class="btn" id="newChat" type="button">New chat</button>
+</header>
+
+<main id="main"><div class="wrap" id="wrap"></div></main>
+
+<footer>
+  <form id="form" autocomplete="off">
+    <textarea id="input" rows="1" placeholder="Message Solvra" aria-label="Message"></textarea>
+    <button class="btn primary" id="send" type="submit">Send</button>
+  </form>
+  <p class="fine">Solvra runs on your device and can be wrong. Nothing you type leaves it.</p>
+</footer>
+
+<script>
+/* Step 1: become "cross-origin isolated" so the browser allows several threads.
+   A small service worker (coi-sw.js) adds the two headers this needs to this page only, then the page reloads once. */
+window.__coi = { isolated: !!window.crossOriginIsolated, tried: false, error: '' };
+(function () {
+  if (window.crossOriginIsolated) return;
+  if (!navigator.serviceWorker || !window.isSecureContext) { window.__coi.error = 'This browser or address does not allow the thread helper.'; return; }
+  const KEY = 'solvraTurbo:reloaded';
+  let again = false; try { again = sessionStorage.getItem(KEY) === '1'; } catch {}
+  const mode = ('credentialless' in HTMLIFrameElement.prototype) ? 'credentialless' : 'require-corp';
+  window.__coi.tried = again;
+  window.__coi.ready = navigator.serviceWorker.register('coi-sw.js?m=' + mode, { scope: './solvra' })
+    .then(reg => navigator.serviceWorker.ready.then(() => reg))
+    .then(() => {
+      if (window.crossOriginIsolated) return;
+      if (again) { window.__coi.error = 'The thread helper is installed, but the browser still did not isolate this page.'; return; }
+      try { sessionStorage.setItem(KEY, '1'); } catch {}
+      location.reload();
+    })
+    .catch(e => { window.__coi.error = 'The thread helper could not start (' + String((e && e.message) || e).slice(0, 100) + ').'; });
+})();
+</script>
+
+<script type="module">
+/* Step 2: Solvra itself. This mirrors how Sovarexo loads Solvra, so both pages share the same downloaded model files. */
+const REPOS = { Solvra: 'lazymazy733/solvra-onnx', SolvraLite: 'lazymazy733/solvra-lite-onnx' };
+const NAMES = { Solvra: 'Solvra 1.4 Flash', SolvraLite: 'Solvra 1.4 Lite' };
+const LIB_URLS = (window.NIMBUS_LIB_URLS) || [
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1',
+  'https://esm.sh/@huggingface/transformers@3.8.1',
+  'https://unpkg.com/@huggingface/transformers@3.8.1/dist/transformers.js'
+];
+const TEMPLATE = "{%- for message in messages -%}{{- '<|im_start|>' + message['role'] + '\\n' + message['content'] + '<|im_end|>' + '\\n' -}}{%- endfor -%}{%- if add_generation_prompt -%}{{- '<|im_start|>assistant\\n' -}}{%- endif -%}";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ls = {                                   // the same saved settings Sovarexo uses (same website, so the same storage)
+  get(k, fb) { try { const v = localStorage.getItem('nimbus:' + k); return v == null ? fb : JSON.parse(v); } catch { return fb; } },
+  set(k, v) { try { localStorage.setItem('nimbus:' + k, JSON.stringify(v)); } catch {} }
+};
+const wrap = $('#wrap'), main = $('#main'), input = $('#input'), sendBtn = $('#send'), modelSel = $('#model'), chip = $('#chip');
+const setChip = (text, cls) => { $('#chipText').textContent = text; chip.className = 'chip ' + (cls || ''); };
+
+/* ---------- state ---------- */
+let chat = ls.get('turbo:chat', []); if (!Array.isArray(chat)) chat = [];
+let busy = false, stopFn = null;
+let model = ls.get('turbo:model', null);
+if (!REPOS[model]) { const m = (ls.get('ai:cfg', {}) || {}).localModel; model = REPOS[m] ? m : 'Solvra'; }
+modelSel.value = model;
+const eng = { lib: null, pipe: null, id: null, dev: '', why: '', threads: 1, stopping: null, loading: null };
+
+/* ---------- helpers: version pinning, system text ---------- */
+async function revOf(repo) {
+  const rec = ls.get('ai:solvraRev', {}) || {}, r = rec[repo];
+  if (r && r.sha && Date.now() - r.t < 3600e3) return r.sha;
+  try {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+    const j = await fetch('https://huggingface.co/api/models/' + repo, { signal: ctl.signal }).then(x => x.ok ? x.json() : null).finally(() => clearTimeout(t));
+    if (j && /^[0-9a-f]{40}$/.test(j.sha || '')) { rec[repo] = { sha: j.sha, t: Date.now() }; ls.set('ai:solvraRev', rec); return j.sha; }
+  } catch {}
+  return (r && r.sha) || 'main';
+}
+async function prune(lib, repo, rev) {
+  try { const c = await caches.open((lib.env && lib.env.cacheKey) || 'transformers-cache'); for (const q of await c.keys()) if (q.url.includes('/' + repo + '/resolve/') && !q.url.includes('/resolve/' + rev + '/')) await c.delete(q); } catch {}
+}
+const sysCache = {};
+const systemOf = id => sysCache[id] || (sysCache[id] = fetch('https://huggingface.co/' + REPOS[id] + '/resolve/main/solvra_system.txt').then(r => r.ok ? r.text() : '').then(t => String(t || '').trim().slice(0, 4000), () => ''));
+async function loadLib() {
+  if (eng.lib) return eng.lib;
+  if (window.NIMBUS_TRANSFORMERS) return (eng.lib = window.NIMBUS_TRANSFORMERS);
+  let last;
+  for (const u of LIB_URLS) { try { return (eng.lib = await import(u)); } catch (e) { last = e; } }
+  throw new Error("Couldn't download the engine (" + ((last && last.message) || 'network error') + '). Check your connection.');
+}
+async function adapter() {
+  if (!navigator.gpu) return { error: 'nogpu' };
+  for (const o of [undefined, { powerPreference: 'high-performance' }, { powerPreference: 'low-power' }]) { try { const a = await navigator.gpu.requestAdapter(o); if (a) return { adapter: a }; } catch {} }
+  return { error: 'noadapter' };
+}
+
+/* ---------- loading the model ---------- */
+function threadsToUse() {
+  if (!window.crossOriginIsolated) return 1;
+  return Math.max(1, Math.min(6, Math.ceil((navigator.hardwareConcurrency || 4) / 2)));
+}
+async function ensureModel(id, onStatus) {
+  if (eng.pipe && eng.id === id) return;
+  if (eng.loading && eng.loadingId === id) return eng.loading;
+  eng.loadingId = id;
+  eng.loading = (async () => {
+    eng.pipe = null; eng.id = null; eng.why = '';
+    const lib = await loadLib();
+    const wasm = lib.env && lib.env.backends && lib.env.backends.onnx && lib.env.backends.onnx.wasm;
+    eng.threads = threadsToUse();
+    if (wasm) { try { wasm.numThreads = eng.threads; } catch {} }
+    const repo = REPOS[id], rev = await revOf(repo);
+    // graphics card first when it is usable; otherwise the processor with all the threads we have
+    let gpuOk = false;
+    const blocked = +ls.get('ai:solvraNoGpu', 0) || 0;
+    if (Date.now() <= blocked) eng.why = 'the graphics card failed a moment ago, so it is being skipped for a while';
+    else { const f = await adapter(); gpuOk = !!f.adapter; if (!gpuOk) eng.why = f.error === 'nogpu' ? 'this browser does not offer WebGPU' : 'the browser did not give a graphics adapter'; }
+    const attempts = (gpuOk ? [{ dtype: 'q4', device: 'webgpu' }] : []).concat([{ dtype: 'q4', device: 'wasm' }, { dtype: 'q8', device: 'wasm' }]);
+    const files = {}; let dev = 'wasm', pipe = null, lastErr = null;
+    const progress = ev => {
+      if (!ev || ev.status !== 'progress' || !ev.file) return;
+      files[ev.file] = { p: +ev.progress || 0, t: +ev.total || 0 };
+      let big = null; for (const f of Object.values(files)) if (!big || f.t > big.t) big = f;
+      if (big && onStatus) onStatus('Downloading ' + NAMES[id] + ' (first time only)… ' + Math.round(big.p) + '%', big.p);
+    };
+    for (const at of attempts) {
+      try {
+        dev = at.device;
+        try { if (wasm) wasm.proxy = at.device === 'wasm'; } catch {}      // run on a worker so the page stays smooth
+        const o = { dtype: at.dtype, device: at.device, progress_callback: progress };
+        if (rev && rev !== 'main') o.revision = rev;
+        if (onStatus) onStatus('Loading ' + NAMES[id] + '…', 0);
+        pipe = await lib.pipeline('text-generation', repo, o);
+        break;
+      } catch (e) {
+        lastErr = e;
+        if (at.device === 'webgpu') eng.why = String((e && e.message) || e).replace(/\s+/g, ' ').slice(0, 140);
+      }
+    }
+    if (!pipe) throw new Error("Couldn't load the model (" + ((lastErr && lastErr.message) || 'download failed') + '). Check your connection and try again.');
+    try { if (pipe.tokenizer && !pipe.tokenizer.chat_template) pipe.tokenizer.chat_template = TEMPLATE; } catch {}
+    if (rev && rev !== 'main') prune(lib, repo, rev);
+    eng.pipe = pipe; eng.id = id; eng.dev = dev === 'webgpu' ? 'graphics card' : 'processor';
+    eng.stopping = new lib.InterruptableStoppingCriteria();
+    if (dev === 'webgpu') eng.threads = 0;
+  })();
+  try { await eng.loading; } finally { eng.loading = null; }
+}
+
+/* ---------- rendering ---------- */
+function md(text) {
+  const parts = String(text).split(/```/);
+  return parts.map((p, i) => {
+    if (i % 2) { const nl = p.indexOf('\n'); return '<pre><code>' + esc(nl >= 0 ? p.slice(nl + 1) : p).replace(/\n$/, '') + '</code></pre>'; }
+    return esc(p).split(/\n{2,}/).map(par => par.trim() ? '<p>' + par.replace(/`([^`\n]+)`/g, '<code>$1</code>').replace(/\*\*([^*\n]+)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>') + '</p>' : '').join('');
+  }).join('');
+}
+function perf(tps) { return tps >= 15 ? ['🟢', 'fast'] : tps >= 6 ? ['🟡', 'normal'] : ['🔴', 'slow']; }
+function metaLine(u) {
+  if (!u) return '';
+  const bits = [NAMES[u.model] || 'Solvra', u.tokens + ' token' + (u.tokens === 1 ? '' : 's')];
+  if (u.tps) { bits.push((u.tps < 10 ? u.tps.toFixed(1) : Math.round(u.tps)) + ' tok/s'); }
+  bits.push(u.dev + (u.dev === 'processor' ? ' · ' + u.threads + ' thread' + (u.threads === 1 ? '' : 's') : ''));
+  if (u.tps) { const [d, w] = perf(u.tps); bits.push(d + ' ' + w); }
+  if (u.ttft > 3) bits.push('first word after ' + Math.round(u.ttft) + ' s');
+  return bits.join(' · ');
+}
+function render(streamingIdx, status) {
+  if (!chat.length) {
+    wrap.innerHTML = noteHtml() + `<div class="empty"><h2>Ask Solvra anything</h2><div>It runs on your computer, on up to ${threadsToUse() || 1} processor thread${threadsToUse() === 1 ? '' : 's'}.</div>
+      <div class="tips">${['Explain how a rainbow forms', 'Write a short poem about rain', 'Give me 3 tips to study better'].map(t => `<button type="button" data-tip="${esc(t)}">${esc(t)}</button>`).join('')}</div></div>`;
+    return;
+  }
+  wrap.innerHTML = noteHtml() + chat.map((m, i) => m.role === 'user'
+    ? `<div class="msg user"><div class="body">${esc(m.content)}</div></div>`
+    : `<div class="msg bot"><div class="who">Solvra</div><div class="body ${i === streamingIdx ? 'caret' : ''}">${m.content ? md(m.content) : (i === streamingIdx ? '' : '<i>(no answer)</i>')}</div>
+        ${i === streamingIdx && status ? `<div class="meta">${esc(status.text)}</div>${status.bar != null ? `<div class="bar"><div style="width:${status.bar}%"></div></div>` : ''}` : ''}
+        ${i !== streamingIdx && m.usage ? `<div class="meta"><span>${esc(metaLine(m.usage))}</span><button type="button" data-copy="${i}">Copy</button></div>` : ''}</div>`).join('');
+}
+function noteHtml() {
+  const coi = window.__coi || {};
+  if (window.crossOriginIsolated) return '';
+  const why = coi.error || (coi.tried ? 'The browser did not switch on thread support for this page.' : 'Thread support is still starting. If this stays, reload the page once.');
+  return `<div class="note warn"><b>Running on 1 thread.</b> ${esc(why)} Solvra still works, but it is slower than it could be. Try a recent desktop Chrome or Edge, and open this page directly (not inside another app).</div>`;
+}
+const toBottom = () => { main.scrollTop = main.scrollHeight; };
+function saveChat() { ls.set('turbo:chat', chat.slice(-40).map(m => ({ role: m.role, content: String(m.content).slice(0, 20000), usage: m.usage }))); }
+
+/* ---------- sending ---------- */
+async function send(text) {
+  text = text.trim(); if (!text || busy) return;
+  busy = true; sendBtn.textContent = 'Stop'; sendBtn.type = 'button'; input.value = ''; input.style.height = 'auto';
+  chat.push({ role: 'user', content: text }); chat.push({ role: 'assistant', content: '' });
+  const idx = chat.length - 1; let status = { text: 'Starting…', bar: null };
+  render(idx, status); toBottom();
+  let stopped = false;
+  stopFn = () => { stopped = true; try { eng.stopping && eng.stopping.interrupt(); } catch {} };
+  const t0 = performance.now();
+  try {
+    await ensureModel(modelSel.value, (t, p) => { status = { text: t, bar: p }; render(idx, status); });
+    const dev = eng.dev, thr = eng.dev === 'processor' ? eng.threads : 0;
+    setChip(dev === 'graphics card' ? 'graphics card' : thr + ' thread' + (thr === 1 ? '' : 's'), dev === 'graphics card' || thr > 1 ? 'ok' : 'slow');
+    if (eng.why && dev === 'processor' && !send.told) { send.told = true; status = { text: 'Not using the graphics card: ' + eng.why + '.', bar: null }; }
+    else status = { text: 'Thinking…', bar: null };
+    render(idx, status);
+    const system = await systemOf(modelSel.value);
+    const hist = chat.slice(0, idx).filter(m => m.content).slice(-12);
+    let msgs = hist.map(m => ({ role: m.role, content: m.content }));
+    let chars = 0; for (let i = msgs.length - 1; i >= 0; i--) { chars += msgs[i].content.length; if (chars > 6000 && i < msgs.length - 1) { msgs = msgs.slice(i + 1); break; } }
+    if (system) msgs.unshift({ role: 'system', content: system });
+    eng.stopping.reset();
+    let nTok = 0, first = 0, last = 0, acc = '', paint = 0;
+    const streamer = new eng.lib.TextStreamer(eng.pipe.tokenizer, {
+      skip_prompt: true, skip_special_tokens: true,
+      callback_function: t => { if (!t) return; acc += t; chat[idx].content = acc; const now = performance.now(); if (now - paint > 60) { paint = now; render(idx, null); toBottom(); } },
+      token_callback_function: () => { const n = performance.now(); if (!first) first = n; last = n; nTok++; }
+    });
+    const tGen = performance.now();
+    await eng.pipe(msgs, { max_new_tokens: 600, do_sample: true, temperature: 0.6, streamer, stopping_criteria: eng.stopping });
+    const tps = nTok > 1 && last > first ? (nTok - 1) / ((last - first) / 1000) : 0;
+    chat[idx].content = acc.trim();
+    chat[idx].usage = { model: modelSel.value, tokens: nTok, tps, dev: eng.dev, threads: eng.threads, ttft: first ? (first - tGen) / 1000 : 0 };
+    if (stopped && !acc) chat[idx].content = '';
+  } catch (e) {
+    chat[idx].content = (chat[idx].content ? chat[idx].content + '\n\n' : '') + '⚠ ' + ((e && e.message) || e);
+  } finally {
+    busy = false; stopFn = null; sendBtn.textContent = 'Send'; sendBtn.type = 'submit';
+    saveChat(); render(-1); toBottom(); input.focus();
+  }
+}
+
+/* ---------- wiring ---------- */
+$('#form').addEventListener('submit', e => { e.preventDefault(); send(input.value); });
+sendBtn.addEventListener('click', () => { if (busy && stopFn) stopFn(); });
+input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); if (!busy) send(input.value); } });
+input.addEventListener('input', () => { input.style.height = 'auto'; input.style.height = Math.min(160, input.scrollHeight) + 'px'; });
+$('#newChat').addEventListener('click', () => { if (busy) return; chat = []; saveChat(); render(-1); input.focus(); });
+modelSel.addEventListener('change', () => { ls.set('turbo:model', modelSel.value); if (eng.id !== modelSel.value) { eng.pipe = null; setChip('model changes on your next message', ''); } });
+wrap.addEventListener('click', e => {
+  const tip = e.target.closest('[data-tip]'); if (tip) { send(tip.dataset.tip); return; }
+  const cp = e.target.closest('[data-copy]'); if (cp) { const m = chat[+cp.dataset.copy]; navigator.clipboard && navigator.clipboard.writeText(m.content).then(() => { cp.textContent = 'Copied'; setTimeout(() => cp.textContent = 'Copy', 1500); }, () => {}); }
+});
+
+(async function init() {
+  if (window.__coi && window.__coi.ready) { try { await window.__coi.ready; } catch {} }
+  const iso = !!window.crossOriginIsolated, n = threadsToUse();
+  setChip(iso ? n + ' thread' + (n === 1 ? '' : 's') + ' ready' : '1 thread (not isolated)', iso ? 'ok' : 'slow');
+  render(-1); toBottom();
+})();
+window.__turbo = { eng, threadsToUse };
+</script>
+</body>
+</html>
