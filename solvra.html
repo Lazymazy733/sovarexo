@@ -88,18 +88,19 @@ textarea{flex:1;border:0;outline:0;background:transparent;resize:none;max-height
    A small service worker (coi-sw.js) adds the two headers this needs to this page only, then the page reloads once. */
 window.__coi = { isolated: !!window.crossOriginIsolated, tried: false, error: '' };
 (function () {
-  if (window.crossOriginIsolated) return;
+  const KEY = 'solvraTurbo:reloads';
+  if (window.crossOriginIsolated) { try { sessionStorage.removeItem(KEY); } catch {} return; }
   if (!navigator.serviceWorker || !window.isSecureContext) { window.__coi.error = 'This browser or address does not allow the thread helper.'; return; }
-  const KEY = 'solvraTurbo:reloaded';
-  let again = false; try { again = sessionStorage.getItem(KEY) === '1'; } catch {}
+  let n = 0; try { n = +sessionStorage.getItem(KEY) || 0; } catch {}
   const mode = ('credentialless' in HTMLIFrameElement.prototype) ? 'credentialless' : 'require-corp';
-  window.__coi.tried = again;
+  window.__coi.tried = n >= 2;
   window.__coi.ready = navigator.serviceWorker.register('coi-sw.js?m=' + mode, { scope: './solvra' })
     .then(reg => navigator.serviceWorker.ready.then(() => reg))
     .then(() => {
       if (window.crossOriginIsolated) return;
-      if (again) { window.__coi.error = 'The thread helper is installed, but the browser still did not isolate this page.'; return; }
-      try { sessionStorage.setItem(KEY, '1'); } catch {}
+      // A hard refresh (Ctrl+Shift+R) makes the browser skip the helper for that one load, so reload up to twice (a normal reload brings it back).
+      if (n >= 2) { window.__coi.error = 'The thread helper is installed, but the browser did not use it for this page. Close this tab, open Solvra Turbo again from the link, and reload it normally (F5, not Ctrl+Shift+R).'; return; }
+      try { sessionStorage.setItem(KEY, String(n + 1)); } catch {}
       location.reload();
     })
     .catch(e => { window.__coi.error = 'The thread helper could not start (' + String((e && e.message) || e).slice(0, 100) + ').'; });
@@ -165,7 +166,9 @@ async function adapter() {
 /* ---------- loading the model ---------- */
 function threadsToUse() {
   if (!window.crossOriginIsolated) return 1;
-  return Math.max(1, Math.min(6, Math.ceil((navigator.hardwareConcurrency || 4) / 2)));
+  const ask = +new URLSearchParams(location.search).get('threads');            // solvra.html?threads=3 to try another number
+  if (ask >= 1 && ask <= 16) return Math.floor(ask);
+  return Math.max(1, Math.min(6, navigator.hardwareConcurrency || 4));        // up to 6 threads, never more than the computer reports
 }
 async function ensureModel(id, onStatus) {
   if (eng.pipe && eng.id === id) return;
